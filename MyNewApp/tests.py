@@ -336,3 +336,25 @@ class CDCCareTrackerTestCase(TestCase):
         response = self.client.post(reverse('register'), post_data)
         self.assertEqual(response.status_code, 200)
         self.assertFalse(User.objects.filter(username='carlosg2').exists())
+
+    def test_who_cgs_nutrition_prediction(self):
+        from MyNewApp.ml.predictor import predict_nutritional_status
+        dob_3yr = timezone.localdate() - timedelta(days=3 * 365)
+
+        normal = predict_nutritional_status(dob_3yr, 'Male', 14.3, 96.1)
+        self.assertEqual(normal['status'], 'Normal')
+        self.assertIsNotNone(normal['waz'])
+        self.assertFalse(normal['is_at_risk'])
+
+        under = predict_nutritional_status(dob_3yr, 'Male', 10.9, 95.0)
+        self.assertIn(under['status'], ('Underweight', 'Severely Underweight'))
+        self.assertEqual(under['flag_type'], 'Underweight')
+        self.assertTrue(under['is_at_risk'])
+
+        sev = predict_nutritional_status(dob_3yr, 'Male', 9.2, 93.0)
+        self.assertEqual(sev['status'], 'Severely Underweight')
+        self.assertTrue(sev['is_at_risk'])
+
+        over = predict_nutritional_status(dob_3yr, 'Male', 20.5, 96.0)
+        self.assertEqual(over['status'], 'Overweight')
+        self.assertTrue(over['is_at_risk'])

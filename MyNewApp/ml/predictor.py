@@ -25,15 +25,22 @@ def calculate_age_months(date_of_birth):
         months -= 1
     return max(1, months)
 
+from MyNewApp.ml.who_zscore import classify_who_zscores, compute_child_zscores
+
+
 def predict_nutritional_status(date_of_birth, gender_str, weight_kg, height_cm):
     """
-    Predicts nutritional status using the trained Random Forest model.
+    Predicts nutritional status using the WHO-CGS trained Random Forest model,
+    enriched with official WHO LMS Z-scores (WAZ, HAZ, WHZ, BAZ).
 
     Returns:
         dict: {
             'status': 'Normal' | 'Underweight' | 'Severely Underweight' | 'Overweight',
             'bmi': float,
             'age_months': int,
+            'waz': float or None,
+            'haz': float or None,
+            'whz': float or None,
             'is_at_risk': bool,
             'flag_type': str or None,
             'recommendation': str
@@ -44,6 +51,9 @@ def predict_nutritional_status(date_of_birth, gender_str, weight_kg, height_cm):
             'status': 'Unassessed',
             'bmi': None,
             'age_months': calculate_age_months(date_of_birth) if date_of_birth else None,
+            'waz': None,
+            'haz': None,
+            'whz': None,
             'is_at_risk': False,
             'flag_type': None,
             'recommendation': 'Weight and height required for assessment.'
@@ -55,6 +65,7 @@ def predict_nutritional_status(date_of_birth, gender_str, weight_kg, height_cm):
     bmi = round(weight / (height_m ** 2), 2)
     age_months = calculate_age_months(date_of_birth) if isinstance(date_of_birth, (date,)) else 36
     gender_num = 1 if str(gender_str).lower().startswith('f') else 0
+    zscores = compute_child_zscores(age_months, gender_num, height, weight)
 
     try:
         import pandas as pd  # lazy — only loaded on first prediction
@@ -67,34 +78,31 @@ def predict_nutritional_status(date_of_birth, gender_str, weight_kg, height_cm):
             'bmi': bmi
         }])
         status = model.predict(input_df)[0]
-    except Exception as e:
-        # Fallback heuristic based on WHO standards
-        if bmi < 13.0:
-            status = 'Severely Underweight'
-        elif bmi < 14.5:
-            status = 'Underweight'
-        elif bmi > 18.0:
-            status = 'Overweight'
-        else:
-            status = 'Normal'
+    except Exception:
+        # Exact WHO-CGS LMS Z-score fallback
+        status = classify_who_zscores(zscores['waz'], zscores['whz'], zscores['baz'])
 
     # Determine risk & recommendation
     is_at_risk = status in ['Underweight', 'Severely Underweight', 'Overweight']
     flag_type = 'Underweight' if 'Underweight' in status else None
+    waz_note = f" (WHO WAZ: {zscores['waz']})" if zscores['waz'] is not None else ""
 
     if status == 'Severely Underweight':
-        rec = "Urgent: Child requires immediate supplementary feeding, therapeutic care, and pediatric checkup."
+        rec = f"Urgent: Child requires immediate supplementary feeding, therapeutic care, and pediatric checkup{waz_note}."
     elif status == 'Underweight':
-        rec = "Child is underweight. Recommended for CDC daily dietary supplementation and monthly monitoring."
+        rec = f"Child is underweight. Recommended for CDC daily dietary supplementation and monthly monitoring{waz_note}."
     elif status == 'Overweight':
-        rec = "Child is overweight. Advise parents on balanced meals and active physical play."
+        rec = f"Child is overweight. Advise parents on balanced meals and active physical play{waz_note}."
     else:
-        rec = "Normal growth parameters. Continue healthy diet and regular development tracking."
+        rec = f"Normal growth parameters. Continue healthy diet and regular development tracking{waz_note}."
 
     return {
         'status': status,
         'bmi': bmi,
         'age_months': age_months,
+        'waz': zscores['waz'],
+        'haz': zscores['haz'],
+        'whz': zscores['whz'],
         'is_at_risk': is_at_risk,
         'flag_type': flag_type,
         'recommendation': rec
