@@ -83,7 +83,7 @@ class CDCCareTrackerTestCase(TestCase):
 
         saved_response = self.client.get(reverse('attendance_saved'))
         self.assertEqual(saved_response.status_code, 200)
-        self.assertContains(saved_response, "Attendance Recorded")
+        self.assertContains(saved_response, "Attendance Saved")
 
     def test_attendance_past_date_and_no_duplicates(self):
         past_date = timezone.localdate() - timedelta(days=5)
@@ -157,7 +157,7 @@ class CDCCareTrackerTestCase(TestCase):
         # Verify child is marked in good standing once all flags are resolved
         self.assertFalse(self.child1.has_active_flags)
         dash_res = self.client.get(reverse('dashboard'))
-        self.assertContains(dash_res, "OK")
+        self.assertContains(dash_res, "Good standing")
         dir_res = self.client.get(reverse('child_record'))
         self.assertContains(dir_res, "Good")
         detail_res = self.client.get(reverse('view_child', args=[self.child1.id]))

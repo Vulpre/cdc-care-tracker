@@ -3,92 +3,124 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0B2A21">
 <title>{% block title %}CDC Care Tracker{% endblock %} – CDC Care Tracker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..900;1,9..144,400..700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <style>
+/* ════════════════════════════════════════════════════════════
+   Auth screens: night landscape backdrop + frosted-glass card.
+   The same card is used on desktop and phones.
+   ════════════════════════════════════════════════════════════ */
 :root{
-  --bg:#FAF8F3; --white:#fff; --ink:#1E2A26; --ink-soft:#5B655F;
-  --primary:#1C4F40; --accent:#E8A33D; --accent-hover:#D9932C;
-  --line:#D8D3C4; --line-strong:#8F8A7A; --alert:#A8392A;
-  --cream:#F6F1E6; --cream-soft:#CFD8D2;
-  --radius:10px;
-  --font-display:'Fraunces',Georgia,serif; --font-body:'IBM Plex Sans',system-ui,sans-serif;
+  --night:#0B2A21; --deep:#123D31; --primary:#1C4F40;
+  --accent:#E8A33D; --accent-hover:#F0B254;
+  --cream:#F6F1E6; --ink:#1E2A26; --ink-soft:#5B655F;
+  /* Text on glass */
+  --text:#F6F1E6; --text-soft:#C9D5CE; --link:#F6F1E6;
+  --glass-bg:rgba(11,42,33,.55); --glass-line:rgba(246,241,230,.2);
+  --radius:12px;
+  --font-display:'Fraunces',Georgia,serif; --font-body:'IBM Plex Sans',system-ui,sans-serif; --font-mono:'IBM Plex Mono',ui-monospace,monospace;
+  --ease:cubic-bezier(.2,.7,.2,1);
 }
 *{box-sizing:border-box; margin:0; padding:0;}
-body{font-family:var(--font-body); font-size:1rem; line-height:1.5; background:var(--bg); color:var(--ink); min-height:100vh;}
-
-a{color:var(--primary); font-weight:600; text-decoration:underline; text-decoration-color:rgba(28,79,64,.35); text-underline-offset:3px;}
-a:hover{text-decoration-color:currentColor;}
-a:focus-visible, button:focus-visible{outline:2px solid var(--primary); outline-offset:2px; border-radius:4px;}
-
-/* ── Layout ─────────────────────────────────────────── */
+body{font-family:var(--font-body); font-size:1rem; line-height:1.5; background:var(--night); color:var(--text); min-height:100vh; min-height:100dvh; -webkit-font-smoothing:antialiased;}
 [hidden]{display:none !important;}
-.auth{display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto 1fr; min-height:100vh;}
 
-.panel{background:var(--primary); color:var(--cream); padding:16px 20px;}
-.brand{display:flex; align-items:center; gap:12px;}
-.brand-mark{
-  flex:none; width:40px; height:40px; border-radius:var(--radius);
-  background:var(--accent); color:var(--primary);
-  display:grid; place-items:center; font-size:1.125rem;
+a{color:var(--link); font-weight:600; text-decoration:underline; text-decoration-color:rgba(246,241,230,.4); text-underline-offset:3px;}
+a:hover{text-decoration-color:currentColor;}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:6px;}
+
+/* ── Backdrop ─────────────────────────────────────────── */
+.scene{position:fixed; inset:0; z-index:-1; overflow:hidden;}
+.scene svg{position:absolute; inset:-4%; width:108%; height:108%;}
+.scene::after{ /* darkens the edges so the glass card always has contrast */
+  content:""; position:absolute; inset:0;
+  background:radial-gradient(120% 90% at 70% 40%, rgba(11,42,33,0) 0%, rgba(11,42,33,.55) 70%, rgba(11,42,33,.85) 100%);
 }
-.brand-name{font-family:var(--font-display); font-weight:700; font-size:1.25rem; line-height:1.2;}
-.brand-sub{font-size:.875rem; color:var(--cream-soft);}
-.panel-body, .panel-foot{display:none;}
+.layer{transition:transform .9s var(--ease); will-change:transform;}
 
-.main{display:flex; justify-content:center; align-items:flex-start; padding:40px 20px 56px;}
-.form-area{width:100%; max-width:400px;}
-.form-area.wide{max-width:480px;}
+/* ── Top bar ──────────────────────────────────────────── */
+.topbar{display:flex; align-items:center; justify-content:space-between; gap:16px; max-width:1200px; margin:0 auto; padding:20px clamp(16px, 4vw, 40px);}
+.brand{display:flex; align-items:center; gap:12px; color:inherit; text-decoration:none;}
+.brand-mark{flex:none; width:40px; height:40px; border-radius:var(--radius); background:var(--accent); color:var(--deep); display:grid; place-items:center; font-size:1.125rem;}
+.brand-name{font-family:var(--font-display); font-weight:800; font-size:1.125rem; line-height:1.05; letter-spacing:-.02em;}
+.brand-name em{display:block; font-style:normal; font-weight:400; font-size:.8125rem; color:var(--accent); letter-spacing:0;}
+.topbar-link{display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:8px 16px; border-radius:var(--radius);
+  border:1px solid var(--glass-line); background:rgba(246,241,230,.06); font-size:.875rem; text-decoration:none;}
+.topbar-link:hover{background:rgba(246,241,230,.12);}
 
+/* ── Layout ───────────────────────────────────────────── */
+.stage{max-width:1200px; margin:0 auto; padding:8px clamp(16px, 4vw, 40px) 48px;
+  display:grid; grid-template-columns:minmax(0,1fr); gap:48px; align-items:center; min-height:calc(100dvh - 80px);}
+.intro{display:none;}
 @media (min-width:960px){
-  .auth{grid-template-columns:minmax(420px,5fr) 7fr; grid-template-rows:1fr;}
-  .panel{
-    position:sticky; top:0; height:100vh;
-    display:flex; flex-direction:column; justify-content:space-between;
-    padding:48px 56px;
-  }
-  .panel-body, .panel-foot{display:block;}
-  .main{align-items:center; padding:48px 64px;}
+  .stage{grid-template-columns:minmax(0,1fr) minmax(400px, 460px);}
+  .stage.wide{grid-template-columns:minmax(0,1fr) minmax(440px, 540px);}
+  .intro{display:block;}
+}
+@media (max-width:959px){
+  .stage{align-items:start; padding-top:clamp(8px, 6vh, 56px);}
+  .glass{max-width:480px; margin:0 auto; width:100%;}
 }
 
-.panel-title{
-  font-family:var(--font-display); font-weight:600;
-  font-size:clamp(2rem, 1.25rem + 1.5vw, 2.75rem); line-height:1.15;
-  max-width:16ch; margin-bottom:40px;
+/* Intro (desktop) */
+.eyebrow{font-family:var(--font-mono); font-size:.75rem; font-weight:500; letter-spacing:.16em; text-transform:uppercase; color:var(--text-soft);}
+.intro-title{font-family:var(--font-display); font-weight:850; font-size:clamp(3rem, 1.4rem + 3.6vw, 5.25rem); line-height:.92; letter-spacing:-.035em; margin:18px 0 32px;}
+.intro-title em{display:block; font-style:italic; font-weight:400; font-size:.55em; color:var(--text-soft); letter-spacing:-.01em; margin-bottom:.15em;}
+.intro-title span{color:var(--accent);}
+.intro-list{list-style:none; display:grid; gap:18px; max-width:40ch;}
+.intro-list li{display:grid; grid-template-columns:22px minmax(0,1fr); gap:14px; color:var(--text-soft);}
+.intro-list i{color:var(--accent); margin-top:4px; text-align:center;}
+.intro-list strong{display:block; color:var(--text); font-weight:600;}
+
+/* ── Glass card ───────────────────────────────────────── */
+.glass{
+  position:relative; padding:clamp(24px, 4vw, 36px);
+  background:var(--glass-bg); border:1px solid var(--glass-line); border-radius:24px;
+  -webkit-backdrop-filter:blur(22px) saturate(140%); backdrop-filter:blur(22px) saturate(140%);
+  box-shadow:0 30px 80px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.12);
+  animation:card-in .7s var(--ease) backwards;
 }
-.panel-list{list-style:none; display:grid; gap:24px; max-width:40ch;}
-.panel-list li{display:grid; grid-template-columns:24px minmax(0,1fr); gap:16px; color:var(--cream-soft);}
-.panel-list i{color:var(--accent); font-size:1.125rem; margin-top:3px; text-align:center;}
-.panel-list strong{display:block; color:var(--cream); font-weight:600;}
-.panel-foot{font-size:.875rem; color:var(--cream-soft);}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){ .glass{background:rgba(11,42,33,.92);} }
+@keyframes card-in{ from{ opacity:0; transform:perspective(1000px) translateY(16px) rotateX(8deg); } }
 
-/* ── Page heading ───────────────────────────────────── */
-.page-title{font-family:var(--font-display); font-size:1.75rem; line-height:1.2; font-weight:700; color:var(--primary); margin-bottom:8px;}
-.page-sub{color:var(--ink-soft); margin-bottom:32px; max-width:60ch;}
-.back-link{display:inline-flex; align-items:center; gap:8px; font-size:.875rem; margin-bottom:32px;}
+/* Log in / Create account tabs */
+.tabs{display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; margin-bottom:28px;
+  background:rgba(246,241,230,.08); border:1px solid var(--glass-line); border-radius:14px;}
+.tab{display:flex; align-items:center; justify-content:center; min-height:40px; border-radius:10px;
+  font-size:.9375rem; font-weight:600; color:var(--text-soft); text-decoration:none; transition:background-color .15s, color .15s;}
+.tab:hover{color:var(--text);}
+.tab[aria-current="page"]{background:var(--cream); color:var(--ink);}
 
-/* ── Form controls ──────────────────────────────────── */
-.field{margin-bottom:20px;}
+/* ── Page heading ─────────────────────────────────────── */
+.page-title{font-family:var(--font-display); font-size:clamp(2rem, 1.6rem + 1.2vw, 2.5rem); line-height:1.02; font-weight:850; letter-spacing:-.03em; color:var(--text); margin-bottom:10px;}
+.page-title em{font-style:italic; font-weight:400; color:var(--text-soft);}
+.page-sub{color:var(--text-soft); margin-bottom:28px; max-width:60ch;}
+.page-sub strong{color:var(--text);}
+.back-link{display:inline-flex; align-items:center; gap:8px; font-size:.875rem; margin-bottom:24px;}
+
+/* ── Form controls (light fields on dark glass, like the reference) ── */
+.field{margin-bottom:18px;}
 .label-row{display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-bottom:6px;}
-.label{display:block; font-size:.875rem; font-weight:500; color:var(--ink); margin-bottom:6px;}
+.label{display:block; font-size:.875rem; font-weight:500; color:var(--text); margin-bottom:6px;}
 .label-row .label{margin-bottom:0;}
 .label-row a{font-size:.875rem;}
 .control{position:relative;}
 
 .input{
   font:inherit; font-size:1rem; width:100%; height:48px; padding:0 14px;
-  border:1px solid var(--line-strong); border-radius:var(--radius);
-  background:var(--white); color:var(--ink);
-  transition:border-color .15s, box-shadow .15s;
+  border:2px solid transparent; border-radius:var(--radius);
+  background:var(--cream); color:var(--ink);
+  transition:border-color .15s, box-shadow .15s, background-color .15s;
 }
-.input::placeholder{color:#7A817C;}
-.input:hover{border-color:var(--ink-soft);}
-.input:focus{outline:none; border-color:var(--primary); box-shadow:0 0 0 3px rgba(28,79,64,.2);}
-.input.error{border-color:var(--alert);}
-.input.error:focus{box-shadow:0 0 0 3px rgba(168,57,42,.18);}
+.input::placeholder{color:#6B736E;}
+.input:hover{background:#fff;}
+.input:focus{outline:none; background:#fff; border-color:var(--accent); box-shadow:0 0 0 4px rgba(232,163,61,.3);}
+.input.error{border-color:#FF9B87;}
+.input.error:focus{box-shadow:0 0 0 4px rgba(255,155,135,.3);}
 .input.has-toggle{padding-right:52px;}
 select.input{
   appearance:none; cursor:pointer; padding-right:40px;
@@ -96,87 +128,116 @@ select.input{
   background-repeat:no-repeat; background-position:right 16px center;
 }
 
-.toggle-pw{
-  position:absolute; right:4px; top:4px; width:40px; height:40px;
-  display:grid; place-items:center; border:0; border-radius:8px;
-  background:none; color:var(--ink-soft); font-size:1rem; cursor:pointer;
-}
-.toggle-pw:hover{color:var(--primary); background:rgba(28,79,64,.06);}
+.toggle-pw{position:absolute; right:4px; top:4px; width:40px; height:40px; display:grid; place-items:center;
+  border:0; border-radius:8px; background:none; color:var(--ink-soft); font-size:1rem; cursor:pointer;}
+.toggle-pw:hover{color:var(--primary); background:rgba(28,79,64,.08);}
+.toggle-pw:focus-visible{outline-color:var(--primary);}
 
-.field-error{display:flex; align-items:flex-start; gap:6px; margin-top:6px; font-size:.875rem; line-height:1.4; color:var(--alert);}
+.field-error{display:flex; align-items:flex-start; gap:6px; margin-top:6px; font-size:.875rem; line-height:1.4; color:#FFC2B6;}
 .field-error i{margin-top:3px; font-size:.8125rem;}
-.hint{margin-top:6px; font-size:.875rem; color:var(--ink-soft);}
+.hint{margin-top:6px; font-size:.875rem; color:var(--text-soft);}
 
-.form-grid-2{display:grid; grid-template-columns:minmax(0,1fr); column-gap:16px;}
+.form-grid-2{display:grid; grid-template-columns:minmax(0,1fr); column-gap:14px;}
 @media (min-width:520px){ .form-grid-2{grid-template-columns:repeat(2,minmax(0,1fr));} }
 
-/* ── Buttons ────────────────────────────────────────── */
-.btn{
-  display:flex; align-items:center; justify-content:center; gap:8px;
-  width:100%; height:48px; padding:0 20px; margin-top:8px;
-  border:0; border-radius:var(--radius);
-  background:var(--accent); color:var(--ink);
+/* ── Buttons ──────────────────────────────────────────── */
+.btn{display:flex; align-items:center; justify-content:center; gap:8px; width:100%; height:50px; padding:0 20px; margin-top:8px;
+  border:0; border-radius:var(--radius); background:var(--accent); color:var(--ink);
   font:inherit; font-size:1rem; font-weight:600; text-decoration:none; cursor:pointer;
-  transition:background-color .15s;
-}
+  box-shadow:0 10px 24px rgba(232,163,61,.25); transition:background-color .15s, transform .15s var(--ease);}
 .btn:hover{background:var(--accent-hover); color:var(--ink);}
+.btn:active{transform:translateY(1px);}
 .btn:disabled{opacity:.75; cursor:progress;}
 
-/* ── Messages ───────────────────────────────────────── */
-.alert{display:flex; align-items:flex-start; gap:10px; padding:12px 14px; margin-bottom:24px; border:1px solid; border-radius:var(--radius); font-size:.875rem; line-height:1.5;}
+/* ── Messages ─────────────────────────────────────────── */
+.alert{display:flex; align-items:flex-start; gap:10px; padding:12px 14px; margin-bottom:22px; border:1px solid; border-radius:var(--radius); font-size:.875rem; line-height:1.5;}
 .alert i{margin-top:3px;}
-.alert-error{background:#FBEFEC; border-color:#E5BDB3; color:#8E2F22;}
-.alert-success{background:#ECF5EF; border-color:#B7D8C4; color:#1A5733;}
 .alert strong{display:block;}
+.alert-error{background:rgba(183,64,44,.22); border-color:rgba(255,155,135,.45); color:#FFE1DA;}
+.alert-success{background:rgba(143,191,160,.18); border-color:rgba(170,215,186,.45); color:#E2F4E8;}
 
-.switch{margin-top:24px; font-size:.875rem; color:var(--ink-soft);}
-
+.switch{margin-top:22px; font-size:.875rem; color:var(--text-soft); text-align:center;}
 .sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;}
 
-@media (prefers-reduced-motion:reduce){ *{transition:none !important;} }
+@media (prefers-reduced-motion:reduce){ *{transition:none !important; animation:none !important;} }
 </style>
 </head>
 <body>
-<div class="auth">
-  <aside class="panel">
-    <div class="brand">
-      <div class="brand-mark" aria-hidden="true"><i class="fa-solid fa-children"></i></div>
-      <div>
-        <div class="brand-name">CDC Care Tracker</div>
-        <div class="brand-sub">Barangay Child Development Center</div>
-      </div>
-    </div>
 
-    <div class="panel-body">
-      <p class="panel-title">Attendance, records and follow-ups for every child in your center.</p>
-      <ul class="panel-list">
-        <li>
-          <i class="fa-solid fa-clipboard-check" aria-hidden="true"></i>
-          <span><strong>Daily attendance</strong>Mark each child present or absent, for today or a past date.</span>
-        </li>
-        <li>
-          <i class="fa-solid fa-folder-open" aria-hidden="true"></i>
-          <span><strong>Child records</strong>Profiles, recent attendance, and health or behavior flags in one place.</span>
-        </li>
-        <li>
-          <i class="fa-solid fa-file-export" aria-hidden="true"></i>
-          <span><strong>Monthly ECCD reports</strong>Export the attendance grid to Excel or PDF for the barangay.</span>
-        </li>
-      </ul>
-    </div>
-
-    <p class="panel-foot">For day care workers and child development workers.</p>
-  </aside>
-
-  <main class="main">
-    <div class="form-area {% block form_width %}{% endblock %}">
-      {% block content %}{% endblock %}
-    </div>
-  </main>
+<div class="scene" aria-hidden="true">
+  <svg viewBox="0 0 1440 900" preserveAspectRatio="xMaxYMax slice" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#0B2A21"/><stop offset=".65" stop-color="#143F33"/><stop offset="1" stop-color="#1C4F40"/>
+      </linearGradient>
+    </defs>
+    <rect width="1440" height="900" fill="url(#sky)"/>
+    <g class="layer" data-depth="6">
+      <circle cx="1060" cy="290" r="120" fill="#E8A33D"/>
+      <circle cx="1060" cy="290" r="165" fill="none" stroke="#E8A33D" stroke-opacity=".3" stroke-width="1.5"/>
+      <circle cx="1060" cy="290" r="215" fill="none" stroke="#E8A33D" stroke-opacity=".15" stroke-width="1.5"/>
+    </g>
+    <g class="layer" data-depth="12"><path d="M-60 560 C 160 430, 330 470, 520 520 S 900 420, 1120 470 S 1420 430, 1520 470 L1520 960 L-60 960Z" fill="#24604E"/></g>
+    <g class="layer" data-depth="22">
+      <path d="M-60 640 C 220 540, 420 600, 640 610 S 1000 540, 1240 590 S 1460 560, 1520 580 L1520 960 L-60 960Z" fill="#1C4F40"/>
+      <g transform="translate(1000 512)">
+        <rect x="0" y="40" width="150" height="78" fill="#F6F1E6"/><path d="M-14 44 L75 -8 L164 44Z" fill="#E8A33D"/>
+        <rect x="62" y="72" width="26" height="46" fill="#123D31"/><rect x="18" y="62" width="26" height="22" fill="#123D31"/><rect x="106" y="62" width="26" height="22" fill="#123D31"/>
+      </g>
+      <g fill="#123D31"><path d="M880 600 l22 -70 l22 70z"/><path d="M915 604 l16 -52 l16 52z"/><path d="M1190 588 l20 -64 l20 64z"/></g>
+    </g>
+    <g class="layer" data-depth="36"><path d="M-60 740 C 200 660, 460 720, 760 720 S 1200 660, 1520 700 L1520 960 L-60 960Z" fill="#123D31"/></g>
+  </svg>
 </div>
+
+<header class="topbar">
+  <a class="brand" href="{% url 'landing' %}" aria-label="CDC Care Tracker home">
+    <span class="brand-mark" aria-hidden="true"><i class="fa-solid fa-children"></i></span>
+    <span class="brand-name">CDC Care<em>Tracker</em></span>
+  </a>
+  <a class="topbar-link" href="{% url 'landing' %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Home</a>
+</header>
+
+<main class="stage {% block form_width %}{% endblock %}">
+  <section class="intro" aria-hidden="true">
+    <p class="eyebrow">Barangay Child Development Center</p>
+    <p class="intro-title"><em>Every child,</em><span>accounted for.</span></p>
+    <ul class="intro-list">
+      <li><i class="fa-solid fa-clipboard-check"></i><span><strong>Daily attendance</strong>Mark each child present or absent, for today or a past date.</span></li>
+      <li><i class="fa-solid fa-folder-open"></i><span><strong>Child records</strong>Profiles, attendance, and health or behavior flags in one place.</span></li>
+      <li><i class="fa-solid fa-file-export"></i><span><strong>Monthly ECCD reports</strong>Export the attendance grid to Excel or PDF.</span></li>
+    </ul>
+  </section>
+
+  <div class="glass">
+    {% with page=request.resolver_match.url_name %}
+    {% if page == 'index' or page == 'register' %}
+    <nav class="tabs" aria-label="Account">
+      <a class="tab" href="{% url 'index' %}" {% if page == 'index' %}aria-current="page"{% endif %}>Log in</a>
+      <a class="tab" href="{% url 'register' %}" {% if page == 'register' %}aria-current="page"{% endif %}>Create account</a>
+    </nav>
+    {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </div>
+</main>
 
 {% block scripts %}{% endblock %}
 <script>
+// Backdrop layers shift by depth with the pointer (mouse only, not with reduced motion)
+(function () {
+  if (!matchMedia('(hover: hover) and (pointer: fine)').matches
+      || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var layers = document.querySelectorAll('.layer');
+  addEventListener('pointermove', function (e) {
+    var x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5;
+    layers.forEach(function (l) {
+      var d = parseFloat(l.dataset.depth);
+      l.style.transform = 'translate(' + (-x * d).toFixed(1) + 'px,' + (-y * d * .5).toFixed(1) + 'px)';
+    });
+  });
+})();
+
 // Show / hide password: <button data-toggle-pw="input-id">
 document.querySelectorAll('[data-toggle-pw]').forEach(function (btn) {
   var input = document.getElementById(btn.dataset.togglePw);

@@ -1,308 +1,352 @@
 {% extends 'base.html' %}
 
 {% block title %}Dashboard - CDC Care Tracker{% endblock %}
-{% block desktop_title %}<i class="fa-solid fa-house"></i> Dashboard Overview{% endblock %}
+{% block desktop_title %}Dashboard{% endblock %}
 {% block mobile_title %}CDC Care Tracker{% endblock %}
 
 {% block extra_css %}
 <style>
-.greeting-card {
-  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-deep) 100%);
-  color: #fff; border-radius: 16px; padding: 24px 28px;
-  box-shadow: 0 10px 30px rgba(28,79,64,0.15); margin-bottom: 24px;
-  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;
+/* ── Attention strip ─────────────────────────────────── */
+.attention{
+  display:flex; align-items:center; gap:var(--s3); flex-wrap:wrap;
+  padding:12px 12px 12px 16px; margin-bottom:var(--s5);
+  background:var(--surface); border:1px solid var(--line); border-radius:var(--r-lg); box-shadow:var(--shadow-1);
 }
-.greeting-card .name { font-family: var(--font-display); font-size: 24px; font-weight: 700; }
-.greeting-card .sub  { font-size: 14px; opacity: 0.9; margin-top: 4px; }
-.fo-badge {
-  font-size: 12px; background: rgba(255,255,255,0.18); padding: 7px 14px;
-  border-radius: 20px; font-weight: 600; white-space: nowrap;
+.attention-text{ flex:1; min-width:200px; font-size:var(--fs-sm); }
+.attention-text strong{ font-weight:600; }
+.attention .btn{ min-height:40px; padding:8px 14px; font-size:var(--fs-sm); }
+.icon-btn{
+  width:40px; height:40px; display:grid; place-items:center; border:0; background:none;
+  border-radius:var(--r-sm); color:var(--ink-soft); cursor:pointer;
 }
+.icon-btn:hover{ background:#F1EDE3; color:var(--ink); }
 
-.stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 24px; }
-.stat-box {
-  background: #fff; border: 1.5px solid var(--line); border-radius: 14px; padding: 20px 24px;
-  text-decoration: none; color: inherit; transition: all 0.2s; display: flex; align-items: center; gap: 16px;
+/* ── Hero poster ─────────────────────────────────────── */
+.hero{
+  display:grid; grid-template-columns:minmax(0,1fr) auto; gap:var(--s6); align-items:center;
+  background:var(--primary-deep); color:var(--cream);
+  border-radius:24px; padding:clamp(24px, 4vw, 48px); margin-bottom:var(--s5);
+  position:relative; overflow:hidden;
 }
-.stat-box:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.06); }
-.stat-icon {
-  width: 48px; height: 48px; border-radius: 12px; background: rgba(28,79,64,0.08);
-  color: var(--primary); font-size: 20px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+.hero .eyebrow{ color:#CFD8D2; }
+.hero-title{ margin:12px 0 var(--s6); }
+.hero-title em{ display:block; font-size:.5em; color:#CFD8D2; margin-bottom:.1em; }
+.hero-title .name{ color:var(--accent); }
+
+.goal{ max-width:520px; }
+.goal-head{ display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px var(--s3); margin-bottom:10px; }
+.goal-count{ font-size:var(--fs-2xl); font-weight:800; line-height:1; color:var(--cream); }
+.goal-count small{ font-size:.5em; font-weight:500; color:#CFD8D2; }
+.goal-note{ font-size:var(--fs-sm); color:#CFD8D2; text-align:right; }
+.goal-track{ height:10px; border-radius:var(--r-pill); background:rgba(255,255,255,.14); overflow:hidden; }
+.goal-fill{
+  height:100%; width:var(--pct); border-radius:inherit; background:var(--accent);
+  transform-origin:left; animation:grow 1s var(--ease-out) .3s backwards;
 }
-.stat-icon.alert   { background: rgba(183,64,44,0.1); color: var(--alert); }
-.stat-icon.present { background: rgba(28,79,64,0.1); color: var(--primary); }
-.stat-icon.absent  { background: rgba(232,163,61,0.15); color: #b97d10; }
-.stat-num   { font-family: var(--font-display); font-size: 28px; font-weight: 700; color: var(--primary); line-height: 1; }
-.stat-label { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--ink-soft); margin-top: 4px; letter-spacing: 0.5px; }
+@keyframes grow{ from{ transform:scaleX(0); } }
+.hero-cta{ margin-top:var(--s5); display:flex; flex-wrap:wrap; gap:var(--s3); }
 
-.quick-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 32px; }
-.action-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 10px; background: #fff;
-  border: 1.5px solid var(--primary); border-radius: 12px; padding: 14px 16px;
-  font-weight: 700; font-size: 14px; color: var(--primary); text-decoration: none; transition: all 0.2s;
+/* 3D date tile */
+.date-tile{
+  position:relative; width:220px; padding:22px 24px 24px; border-radius:20px;
+  background:var(--cream); color:var(--primary-ink); text-align:left;
+  box-shadow:0 30px 60px rgba(0,0,0,.35);
 }
-.action-btn:hover { background: var(--primary); color: #fff; }
+.date-tile .eyebrow{ color:var(--accent-deep); }
+.date-num{ position:relative; display:block; font-size:8.5rem; font-weight:900; line-height:.85; margin:10px 0 6px; }
+.date-num .echo{ position:absolute; left:10px; top:10px; color:var(--accent); -webkit-text-stroke:2px var(--accent); color:transparent; }
+.date-num .front{ position:relative; display:inline-block; }
+.date-month{ font-family:var(--font-display); font-style:italic; font-size:var(--fs-lg); }
 
-.section-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-.section-label { font-size: 13px; color: var(--ink-soft); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
-.view-all-link { font-size: 13px; font-weight: 700; color: var(--primary); text-decoration: none; display: flex; align-items: center; gap: 4px; }
-.view-all-link:hover { text-decoration: underline; }
-
-.child-row {
-  display: flex; justify-content: space-between; align-items: center; gap: 14px;
-  padding: 14px 18px; border: 1px solid var(--line); border-left: 4px solid var(--ok-line);
-  border-radius: 12px; background: #fff; font-size: 14px; font-weight: 600;
-  text-decoration: none; color: var(--ink); transition: all 0.2s; margin-bottom: 10px;
+/* ── Stat tiles ──────────────────────────────────────── */
+.stats{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:var(--s4); margin-bottom:var(--s5); }
+.stat{
+  display:flex; flex-direction:column; gap:10px; padding:20px 22px;
+  background:var(--surface); border:1px solid var(--line); border-radius:var(--r-lg); box-shadow:var(--shadow-1);
 }
-.child-row:hover { border-color: var(--primary); transform: translateX(2px); box-shadow: 0 4px 14px rgba(0,0,0,0.04); }
-.child-row.flag { border-left-color: var(--alert); }
+.stat:hover{ border-color:var(--primary); }
+.stat-label{ display:flex; align-items:center; gap:8px; font-size:var(--fs-sm); font-weight:500; color:var(--ink-soft); }
+.stat-label i{ color:var(--primary); }
+.stat-num{ font-size:2.75rem; font-weight:800; line-height:1; color:var(--primary-ink); }
+.stat-num.is-alert{ color:var(--alert); }
+.stat-link{ font-size:var(--fs-sm); font-weight:600; color:var(--primary); margin-top:auto; }
 
-.avatar-sm {
-  width: 36px; height: 36px; border-radius: 50%; background: rgba(28,79,64,0.08); color: var(--primary);
-  font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+/* ── Secondary actions ───────────────────────────────── */
+.actions{ display:flex; flex-wrap:wrap; gap:var(--s3); margin-bottom:var(--s6); }
+
+/* ── Panels ──────────────────────────────────────────── */
+.two-col{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:var(--s5); margin-bottom:var(--s5); }
+.panel-head{ display:flex; align-items:flex-end; justify-content:space-between; gap:var(--s3); margin-bottom:var(--s4); }
+.panel-head .eyebrow{ margin-bottom:4px; }
+.view-all{ font-size:var(--fs-sm); font-weight:600; color:var(--primary); white-space:nowrap; }
+.view-all:hover{ text-decoration:underline; }
+
+.list{ list-style:none; margin:0; padding:0; }
+.row{
+  display:flex; align-items:center; gap:var(--s3); padding:12px 0;
+  border-top:1px solid var(--line); min-width:0;
 }
-.avatar-sm.flag { background: rgba(183,64,44,0.1); color: var(--alert); }
-
-.tag { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 20px; white-space: nowrap; flex-shrink: 0; }
-.tag-flag    { background: var(--alert); color: #fff; }
-.tag-ok      { background: var(--ok-bg); color: var(--ok-text); }
-.tag-present { background: rgba(28,79,64,0.12); color: var(--primary); }
-.tag-absent  { background: rgba(232,163,61,0.2); color: #b97d10; }
-
-.reminder-banner {
-  display: flex; background: var(--ink); color: #fff; border-radius: 12px;
-  padding: 14px 18px; font-size: 14px; box-shadow: 0 10px 24px rgba(0,0,0,.12);
-  align-items: center; justify-content: space-between; gap: 12px; line-height: 1.5;
-  text-decoration: none; margin-bottom: 24px; transition: 0.2s;
+.list > li:first-child .row, .list > .row:first-child{ border-top:0; padding-top:0; }
+a.row{ border-radius:var(--r-sm); }
+a.row:hover .row-name{ color:var(--primary); text-decoration:underline; }
+.row-main{ flex:1; min-width:0; }
+.row-name{ font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.row-meta{ font-size:var(--fs-sm); color:var(--ink-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.initials{
+  width:40px; height:40px; border-radius:50%; flex-shrink:0; display:grid; place-items:center;
+  background:var(--cream); color:var(--primary-ink); font-family:var(--font-display); font-weight:800; font-size:var(--fs-sm);
 }
-.reminder-banner:hover { opacity: 0.95; }
+.empty{ padding:var(--s5) 0; color:var(--ink-soft); font-size:var(--fs-sm); }
+.empty a{ color:var(--primary); font-weight:600; text-decoration:underline; }
+.chart-wrap{ position:relative; height:220px; }
 
-.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 28px; }
-.panel { background: #fff; border: 1.5px solid var(--line); border-radius: 14px; padding: 20px; }
-.panel-title {
-  font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
-  color: var(--ink-soft); margin-bottom: 14px; display: flex; align-items: center; gap: 8px;
+/* ── Responsive ──────────────────────────────────────── */
+@media (max-width:1100px){
+  .stats{ grid-template-columns:repeat(2, minmax(0,1fr)); }
 }
-
-.activity-item {
-  display: flex; align-items: center; gap: 12px; padding: 10px 0;
-  border-bottom: 1px solid var(--line); font-size: 13px;
+@media (max-width:900px){
+  .hero{ grid-template-columns:1fr; }
+  .date-tile{ order:-1; width:auto; display:flex; align-items:center; gap:var(--s4); padding:14px 18px; box-shadow:none; }
+  .date-num{ font-size:3.5rem; margin:0; }
+  .date-num .echo{ left:4px; top:4px; -webkit-text-stroke-width:1.5px; }
+  .two-col{ grid-template-columns:1fr; }
 }
-.activity-item:last-child { border-bottom: none; padding-bottom: 0; }
-.activity-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-.dot-present { background: var(--primary); }
-.dot-absent  { background: #E8A33D; }
-.dot-flag    { background: var(--alert); }
-
-.chart-wrap { position: relative; height: 180px; }
-
-@media (max-width: 768px) {
-  .two-col { grid-template-columns: 1fr; }
-  .quick-actions { grid-template-columns: 1fr 1fr; }
-  .child-row { flex-direction: column; align-items: flex-start; gap: 8px; }
-  .child-row .tag { align-self: flex-start; }
-}
-@media (max-width: 480px) {
-  .quick-actions { grid-template-columns: 1fr; }
+@media (max-width:480px){
+  .hero{ border-radius:20px; }
+  .hero-title{ margin-bottom:var(--s5); }
+  .hero-cta .btn{ width:100%; }
+  .goal-note{ text-align:left; }
+  .stat{ padding:16px; }
+  .stat-num{ font-size:2.25rem; }
+  .actions .btn{ flex:1 1 100%; }
 }
 </style>
 {% endblock %}
 
 {% block content %}
 
-{# ── Urgent flag banner ──────────────────────────────────── #}
+{# ── Needs attention (one item; Von Restorff: it's the only alert-colored thing up top) ── #}
 {% if recent_flags %}
-  <a href="/child/{{ recent_flags.0.child.id }}/" id="reminderBanner" class="reminder-banner">
-    <div style="display:flex; align-items:center; gap:10px;">
-      <i class="fa-solid fa-triangle-exclamation" style="color:var(--accent); font-size:16px;"></i>
-      <span><strong>Attention needed:</strong> {{ recent_flags.0.child.first_name }} {{ recent_flags.0.child.last_name }} &bull; {{ recent_flags.0.flag_type }}. Tap to review.</span>
-    </div>
-    <span onclick="event.preventDefault(); document.getElementById('reminderBanner').style.display='none';" title="Dismiss" style="padding:4px 8px; cursor:pointer; opacity:0.8; font-size:18px; font-weight:bold;">&times;</span>
-  </a>
+<div class="attention reveal" id="attention" role="region" aria-label="Needs attention">
+  <span class="chip chip-danger"><i class="fa-solid fa-flag" aria-hidden="true"></i> Needs attention</span>
+  <p class="attention-text">
+    <strong>{{ recent_flags.0.child.first_name }} {{ recent_flags.0.child.last_name }}</strong>
+    · {{ recent_flags.0.flag_type }}{% if unresolved_flags > 1 %} · and {{ unresolved_flags|add:"-1" }} more{% endif %}
+  </p>
+  <a href="/child/{{ recent_flags.0.child.id }}/" class="btn btn-outline">Review</a>
+  <button type="button" class="icon-btn" aria-label="Dismiss" onclick="document.getElementById('attention').hidden = true">
+    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+  </button>
+</div>
 {% endif %}
 
-{# ── Greeting card ──────────────────────────────────────── #}
-<div class="greeting-card">
+{# ── Hero poster: greeting + today's goal (goal-gradient) + one big action (Fitts) ── #}
+<section class="hero on-dark reveal" style="--i:1" aria-labelledby="hero-title">
   <div>
-    <div class="name">Welcome back, {{ request.user.first_name|default:request.user.username }}!</div>
-    <div class="sub">
-      {% if field_office_label %}{{ field_office_label }}{% else %}Child Development Center{% endif %}
-      &bull; {{ today|date:"F j, Y" }}
-    </div>
-  </div>
-  <div class="fo-badge">
-    <i class="fa-regular fa-clock"></i>&nbsp; Active Session
-  </div>
-</div>
+    <p class="eyebrow">{% if field_office_label %}{{ field_office_label }}{% else %}Child Development Center{% endif %}</p>
+    <h1 class="display hero-title" id="hero-title">
+      <em id="greeting">Welcome back,</em>
+      <span class="name">{{ request.user.first_name|default:request.user.username }}.</span>
+    </h1>
 
-{# ── Stats row ──────────────────────────────────────────── #}
-<div class="stat-row">
-  <a href="/child-record/" class="stat-box">
-    <div class="stat-icon"><i class="fa-solid fa-children"></i></div>
-    <div>
-      <div class="stat-num">{{ total_children|default:0 }}</div>
-      <div class="stat-label">Enrolled Children</div>
-    </div>
-  </a>
-  <a href="/attendance/" class="stat-box">
-    <div class="stat-icon present"><i class="fa-solid fa-circle-check"></i></div>
-    <div>
-      <div class="stat-num" style="color:var(--primary);">{{ present_today|default:0 }}</div>
-      <div class="stat-label">Present Today</div>
-    </div>
-  </a>
-  <a href="/attendance/" class="stat-box">
-    <div class="stat-icon absent"><i class="fa-solid fa-circle-xmark"></i></div>
-    <div>
-      <div class="stat-num" style="color:#b97d10;">{{ absent_today|default:0 }}</div>
-      <div class="stat-label">Absent Today</div>
-    </div>
-  </a>
-  <a href="/report/" class="stat-box">
-    <div class="stat-icon alert"><i class="fa-solid fa-triangle-exclamation"></i></div>
-    <div>
-      <div class="stat-num" style="color:var(--alert);">{{ unresolved_flags|default:0 }}</div>
-      <div class="stat-label">Active Flags</div>
-    </div>
-  </a>
-</div>
-
-{# ── Quick actions ───────────────────────────────────────── #}
-<div class="quick-actions">
-  <a href="/attendance/" class="action-btn"><i class="fa-solid fa-clipboard-user"></i> Log Attendance</a>
-  <a href="/child-record/" class="action-btn"><i class="fa-solid fa-user-plus"></i> Add Child</a>
-  <a href="/add-flag/" class="action-btn"><i class="fa-solid fa-flag"></i> Add Flag</a>
-  <a href="/search/" class="action-btn"><i class="fa-solid fa-magnifying-glass"></i> Search</a>
-</div>
-
-{# ── Attendance chart + Recent flags ────────────────────── #}
-<div class="two-col">
-
-  <div class="panel">
-    <div class="panel-title"><i class="fa-solid fa-chart-line"></i> 7-Day Attendance Trend</div>
-    <div class="chart-wrap">
-      <canvas id="attendanceChart"></canvas>
-    </div>
-  </div>
-
-  <div class="panel">
-    <div class="panel-title"><i class="fa-solid fa-flag"></i> Recent Flags</div>
-    {% if recent_flags %}
-      {% for flag in recent_flags %}
-        <div class="activity-item">
-          <div class="activity-dot dot-flag"></div>
-          <div style="flex:1; min-width:0;">
-            <div style="font-weight:600; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
-              {{ flag.child.first_name }} {{ flag.child.last_name }}
-            </div>
-            <div style="font-size:11px; color:var(--ink-soft);">{{ flag.flag_type }} &bull; {{ flag.created_at|date:"M j" }}</div>
-          </div>
-          <a href="/child/{{ flag.child.id }}/" class="tag tag-flag">View</a>
-        </div>
-      {% endfor %}
-    {% else %}
-      <div style="text-align:center; padding:24px 0; color:var(--ink-soft); font-size:13px;">
-        <i class="fa-solid fa-check-circle" style="font-size:24px; color:var(--primary); opacity:0.4; display:block; margin-bottom:8px;"></i>
-        No active flags — all clear!
+    <div class="goal">
+      {% with total=total_children|default:0 %}
+      <div class="goal-head">
+        <p class="goal-count num">{{ marked_today }}<small> / {{ total }} marked today</small></p>
+        <p class="goal-note">
+          {% if total == 0 %}No children enrolled yet
+          {% elif left_to_mark == 0 %}Everyone is marked
+          {% else %}{{ left_to_mark }} left to mark{% endif %}
+        </p>
       </div>
-    {% endif %}
-  </div>
-
-</div>
-
-{# ── Recent attendance + Children list ───────────────────── #}
-<div class="two-col">
-
-  <div class="panel">
-    <div class="panel-title"><i class="fa-solid fa-clock-rotate-left"></i> Recent Attendance</div>
-    {% if recent_attendance %}
-      {% for att in recent_attendance %}
-        <div class="activity-item">
-          <div class="activity-dot {% if att.status == 'Present' %}dot-present{% else %}dot-absent{% endif %}"></div>
-          <div style="flex:1; min-width:0;">
-            <div style="font-weight:600; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
-              {{ att.child.first_name }} {{ att.child.last_name }}
-            </div>
-            <div style="font-size:11px; color:var(--ink-soft);">{{ att.date|date:"M j, Y" }}</div>
-          </div>
-          <span class="tag {% if att.status == 'Present' %}tag-present{% else %}tag-absent{% endif %}">{{ att.status }}</span>
-        </div>
-      {% endfor %}
-    {% else %}
-      <div style="text-align:center; padding:24px 0; color:var(--ink-soft); font-size:13px;">No attendance recorded yet.</div>
-    {% endif %}
-  </div>
-
-  <div class="panel">
-    <div class="panel-title" style="justify-content:space-between; display:flex;">
-      <span><i class="fa-solid fa-children"></i> Recently Added</span>
-      <a href="/child-record/" class="view-all-link">View All <i class="fa-solid fa-chevron-right"></i></a>
+      <div class="goal-track" role="progressbar" aria-label="Today's attendance" aria-valuemin="0" aria-valuemax="{{ total }}" aria-valuenow="{{ marked_today }}">
+        <div class="goal-fill" style="--pct:{% if total %}{% widthratio marked_today total 100 %}{% else %}0{% endif %}%"></div>
+      </div>
+      {% endwith %}
     </div>
-    {% for child in children %}
-      <a href="/child/{{ child.id }}/" class="child-row {% if child.has_active_flags %}flag{% endif %}">
-        <div style="display:flex; align-items:center; gap:12px; min-width:0;">
-          <div class="avatar-sm {% if child.has_active_flags %}flag{% endif %}">
-            {{ child.first_name|make_list|first }}{{ child.last_name|make_list|first }}
-          </div>
-          <div style="min-width:0;">
-            <div style="font-weight:700; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ child.first_name }} {{ child.last_name }}</div>
-            <div style="font-size:12px; color:var(--ink-soft); font-weight:500;">{{ child.gender }} &bull; {{ child.address|truncatechars:28 }}</div>
-          </div>
-        </div>
-        {% if child.has_active_flags %}
-          <span class="tag tag-flag"><i class="fa-solid fa-flag"></i> Flagged</span>
-        {% else %}
-          <span class="tag tag-ok"><i class="fa-solid fa-check"></i> OK</span>
-        {% endif %}
+
+    <div class="hero-cta">
+      <a href="/attendance/" class="btn btn-primary btn-lg">
+        <i class="fa-solid fa-clipboard-user" aria-hidden="true"></i>
+        {% if left_to_mark == 0 and total_children %}Review today's attendance{% else %}Take today's attendance{% endif %}
       </a>
-    {% empty %}
-      <div style="text-align:center; padding:24px 0; color:var(--ink-soft); font-size:13px;">
-        No children enrolled yet.
-        <a href="/child-record/" style="display:block; margin-top:8px; font-weight:700; color:var(--primary);">Enroll the first child &rarr;</a>
-      </div>
-    {% endfor %}
+    </div>
   </div>
 
+  <div class="date-tile" data-tilt="16" aria-label="{{ today|date:'l, F j, Y' }}">
+    <p class="eyebrow depth">{{ today|date:"l" }}</p>
+    <span class="date-num num" aria-hidden="true">
+      <span class="echo">{{ today|date:"d" }}</span>
+      <span class="front depth-2">{{ today|date:"d" }}</span>
+    </span>
+    <p class="date-month depth">{{ today|date:"F Y" }}</p>
+  </div>
+</section>
+
+{# ── Key numbers ── #}
+<div class="stats">
+  <a href="/child-record/" class="stat reveal" style="--i:2" data-tilt>
+    <span class="stat-label"><i class="fa-solid fa-children" aria-hidden="true"></i> Enrolled</span>
+    <span class="stat-num num depth">{{ total_children|default:0 }}</span>
+    <span class="stat-link">View children →</span>
+  </a>
+  <a href="/attendance/" class="stat reveal" style="--i:3" data-tilt>
+    <span class="stat-label"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Present today</span>
+    <span class="stat-num num depth">{{ present_today|default:0 }}</span>
+    <span class="stat-link">Open attendance →</span>
+  </a>
+  <a href="/attendance/" class="stat reveal" style="--i:4" data-tilt>
+    <span class="stat-label"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> Absent today</span>
+    <span class="stat-num num depth">{{ absent_today|default:0 }}</span>
+    <span class="stat-link">Open attendance →</span>
+  </a>
+  <a href="/report/" class="stat reveal" style="--i:5" data-tilt>
+    <span class="stat-label"><i class="fa-solid fa-flag" aria-hidden="true"></i> Active flags</span>
+    <span class="stat-num num depth {% if unresolved_flags %}is-alert{% endif %}">{{ unresolved_flags|default:0 }}</span>
+    <span class="stat-link">See reports →</span>
+  </a>
+</div>
+
+{# ── Other tasks (Hick: three, not seven) ── #}
+<div class="actions reveal" style="--i:6">
+  <a href="/child-record/" class="btn btn-outline"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Enroll a child</a>
+  <a href="/add-flag/" class="btn btn-outline"><i class="fa-solid fa-flag" aria-hidden="true"></i> Add a flag</a>
+  <a href="/report/" class="btn btn-outline"><i class="fa-solid fa-file-export" aria-hidden="true"></i> Monthly report</a>
+</div>
+
+<div class="two-col">
+  <section class="card reveal" style="--i:7" aria-labelledby="trend-title">
+    <div class="panel-head">
+      <div>
+        <p class="eyebrow">Attendance</p>
+        <h2 class="section-title" id="trend-title">Last 7 days</h2>
+      </div>
+    </div>
+    <div class="chart-wrap"><canvas id="attendanceChart" aria-label="Present and absent counts for the last 7 days" role="img"></canvas></div>
+  </section>
+
+  <section class="card reveal" style="--i:8" aria-labelledby="flags-title">
+    <div class="panel-head">
+      <div>
+        <p class="eyebrow">Follow-ups</p>
+        <h2 class="section-title" id="flags-title">Recent flags</h2>
+      </div>
+      <a href="/add-flag/" class="view-all">Add a flag</a>
+    </div>
+    {% if recent_flags %}
+      <ul class="list">
+        {% for flag in recent_flags %}
+        <li>
+          <a href="/child/{{ flag.child.id }}/" class="row">
+            <span class="initials" aria-hidden="true">{{ flag.child.first_name|make_list|first }}{{ flag.child.last_name|make_list|first }}</span>
+            <span class="row-main">
+              <span class="row-name" style="display:block">{{ flag.child.first_name }} {{ flag.child.last_name }}</span>
+              <span class="row-meta" style="display:block">{{ flag.created_at|date:"M j" }}</span>
+            </span>
+            <span class="chip chip-danger">{{ flag.flag_type }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">No active flags. Every child is in good standing.</p>
+    {% endif %}
+  </section>
+</div>
+
+<div class="two-col">
+  <section class="card reveal" style="--i:9" aria-labelledby="recent-att-title">
+    <div class="panel-head">
+      <div>
+        <p class="eyebrow">Latest entries</p>
+        <h2 class="section-title" id="recent-att-title">Recent attendance</h2>
+      </div>
+      <a href="/attendance/" class="view-all">Open attendance</a>
+    </div>
+    {% if recent_attendance %}
+      <ul class="list">
+        {% for att in recent_attendance %}
+        <li class="row">
+          <span class="row-main">
+            <span class="row-name" style="display:block">{{ att.child.first_name }} {{ att.child.last_name }}</span>
+            <span class="row-meta" style="display:block">{{ att.date|date:"M j, Y" }}</span>
+          </span>
+          <span class="chip {% if att.status == 'Present' %}chip-ok{% else %}chip-warn{% endif %}">{{ att.status }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">No attendance recorded yet. <a href="/attendance/">Take today's attendance</a></p>
+    {% endif %}
+  </section>
+
+  <section class="card reveal" style="--i:10" aria-labelledby="children-title">
+    <div class="panel-head">
+      <div>
+        <p class="eyebrow">Children</p>
+        <h2 class="section-title" id="children-title">Recently added</h2>
+      </div>
+      <a href="/child-record/" class="view-all">View all</a>
+    </div>
+    {% if children %}
+      <ul class="list">
+        {% for child in children %}
+        <li>
+          <a href="/child/{{ child.id }}/" class="row">
+            <span class="initials" aria-hidden="true">{{ child.first_name|make_list|first }}{{ child.last_name|make_list|first }}</span>
+            <span class="row-main">
+              <span class="row-name" style="display:block">{{ child.first_name }} {{ child.last_name }}</span>
+              <span class="row-meta" style="display:block">{{ child.gender }} · {{ child.address|truncatechars:32 }}</span>
+            </span>
+            {% if child.has_active_flags %}
+              <span class="chip chip-danger">Flagged</span>
+            {% else %}
+              <span class="chip chip-ok">Good standing</span>
+            {% endif %}
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">No children enrolled yet. <a href="/child-record/">Enroll the first child</a></p>
+    {% endif %}
+  </section>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script>
-const ctx = document.getElementById('attendanceChart').getContext('2d');
-new Chart(ctx, {
-  type: 'bar',
-  data: {
-    labels: {{ chart_labels|safe }},
-    datasets: [
-      {
-        label: 'Present',
-        data: {{ chart_present|safe }},
-        backgroundColor: 'rgba(28,79,64,0.75)',
-        borderRadius: 6,
-      },
-      {
-        label: 'Absent',
-        data: {{ chart_absent|safe }},
-        backgroundColor: 'rgba(232,163,61,0.7)',
-        borderRadius: 6,
-      }
-    ]
-  },
-  options: {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: { position: 'bottom', labels: { font: { size: 11 }, boxWidth: 12, padding: 12 } }
+// Greeting by the viewer's local time (the server clock is UTC)
+(function () {
+  const h = new Date().getHours();
+  document.getElementById('greeting').textContent =
+    h < 12 ? 'Good morning,' : h < 18 ? 'Good afternoon,' : 'Good evening,';
+})();
+
+(function () {
+  const css = getComputedStyle(document.documentElement);
+  const v = n => css.getPropertyValue(n).trim();
+  Chart.defaults.font.family = "'IBM Plex Sans', system-ui, sans-serif";
+  Chart.defaults.font.size = 12;
+  Chart.defaults.color = v('--ink-soft');
+  new Chart(document.getElementById('attendanceChart'), {
+    type: 'bar',
+    data: {
+      labels: {{ chart_labels|safe }},
+      datasets: [
+        { label: 'Present', data: {{ chart_present|safe }}, backgroundColor: v('--primary'), borderRadius: 6, maxBarThickness: 28 },
+        { label: 'Absent',  data: {{ chart_absent|safe }},  backgroundColor: v('--accent'),  borderRadius: 6, maxBarThickness: 28 }
+      ]
     },
-    scales: {
-      x: { grid: { display: false }, ticks: { font: { size: 11 } } },
-      y: {
-        beginAtZero: true,
-        ticks: { stepSize: 1, font: { size: 11 } },
-        grid: { color: 'rgba(0,0,0,0.05)' }
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      animation: matchMedia('(prefers-reduced-motion: reduce)').matches ? false : { duration: 700 },
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, boxHeight: 12, padding: 16, useBorderRadius: true, borderRadius: 3 } } },
+      scales: {
+        x: { grid: { display: false }, border: { display: false } },
+        y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 }, grid: { color: 'rgba(30,42,38,.07)' }, border: { display: false } }
       }
     }
-  }
-});
+  });
+})();
 </script>
-
 {% endblock %}
