@@ -44,6 +44,7 @@ desktop.ini
 # ── Environment Variables ────────────────────────────────────
 .env
 .env.*
+!.env.example
 
 # ── Coverage / Testing ──────────────────────────────────────
 htmlcov/
