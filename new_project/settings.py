@@ -191,9 +191,9 @@ STATIC_URL = 'static/'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # ── Auth redirects ──────────────────────────────────────────
-LOGIN_URL          = '/'
+LOGIN_URL          = '/login/'
 LOGIN_REDIRECT_URL = '/dashboard/'
-LOGOUT_REDIRECT_URL = '/'
+LOGOUT_REDIRECT_URL = '/login/'
 
 # ── Email ───────────────────────────────────────────────────
 # Without EMAIL_HOST in .env, emails (verification codes, password resets)

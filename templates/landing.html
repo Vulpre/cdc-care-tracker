@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CDC Care Tracker – Attendance, records and reports for Child Development Centers</title>
+<meta name="description" content="Daily attendance, child records with health and behavior flags, and monthly ECCD reports for barangay Child Development Centers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..900;1,9..144,400..700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+:root{
+  --night:#0B2A21; --night-2:#0E3329; --deep:#123D31; --primary:#1C4F40; --hill:#24604E;
+  --accent:#E8A33D; --accent-hover:#F0B254; --cream:#F6F1E6; --mist:#AFC0B7; --line:rgba(246,241,230,.14);
+  --font-display:'Fraunces',Georgia,serif; --font-body:'IBM Plex Sans',system-ui,sans-serif; --font-mono:'IBM Plex Mono',ui-monospace,monospace;
+  --gutter:clamp(20px, 5vw, 80px); --max:1280px;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html{scroll-behavior:smooth; scroll-padding-top:88px;}
+body{font-family:var(--font-body); font-size:1rem; line-height:1.6; background:var(--night); color:var(--cream); -webkit-font-smoothing:antialiased; overflow-x:hidden;}
+a{color:inherit; text-decoration:none;}
+:focus-visible{outline:2px solid var(--accent); outline-offset:3px; border-radius:6px;}
+.wrap{max-width:var(--max); margin:0 auto; padding:0 var(--gutter);}
+.sr-only{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;}
+
+/* ── Type ── */
+.eyebrow{font-family:var(--font-mono); font-size:.75rem; font-weight:500; letter-spacing:.16em; text-transform:uppercase; color:var(--mist);}
+.eyebrow b{color:var(--accent); font-weight:500;}
+.h2{font-family:var(--font-display); font-weight:850; font-size:clamp(2.5rem, 1.6rem + 3.4vw, 4.75rem); line-height:.95; letter-spacing:-.03em;}
+.h2 em{font-style:italic; font-weight:400; color:var(--mist); letter-spacing:-.01em;}
+.lead{font-size:1.125rem; color:var(--mist); max-width:56ch;}
+
+/* ── Buttons ── */
+.btn{display:inline-flex; align-items:center; justify-content:center; gap:10px; min-height:48px; padding:12px 22px; border-radius:12px;
+  font-weight:600; font-size:1rem; border:1px solid transparent; cursor:pointer; transition:background-color .15s, border-color .15s, color .15s, transform .15s var(--ease);}
+.btn:active{transform:translateY(1px);}
+.btn-primary{background:var(--accent); color:#1E2A26;}
+.btn-primary:hover{background:var(--accent-hover);}
+.btn-ghost{border-color:rgba(246,241,230,.4); color:var(--cream);}
+.btn-ghost:hover{border-color:var(--cream); background:rgba(246,241,230,.06);}
+.btn-lg{min-height:56px; padding:14px 28px; font-size:1.0625rem;}
+
+/* ── Nav ── */
+.nav{position:fixed; inset:0 0 auto 0; z-index:50; transition:background-color .3s, border-color .3s; border-bottom:1px solid transparent;}
+.nav.scrolled{background:rgba(11,42,33,.92); backdrop-filter:blur(10px); border-color:var(--line);}
+.nav-in{display:flex; align-items:center; gap:24px; height:76px;}
+.brand{display:flex; align-items:center; gap:12px; margin-right:auto;}
+.brand-mark{width:38px; height:38px; border-radius:11px; background:var(--accent); color:var(--deep); display:grid; place-items:center; font-size:17px;}
+.brand-name{font-family:var(--font-display); font-weight:800; font-size:1.125rem; letter-spacing:-.02em; line-height:1.05;}
+.brand-name em{display:block; font-style:normal; font-weight:400; font-size:.8125rem; color:var(--accent); letter-spacing:0;}
+.nav-links{display:flex; gap:28px; list-style:none;}
+.nav-links a{font-size:.9375rem; font-weight:500; color:var(--mist); padding:8px 0; transition:color .15s;}
+.nav-links a:hover{color:var(--cream);}
+.nav-cta{display:flex; gap:10px;}
+.nav-cta .btn{min-height:42px; padding:8px 18px; font-size:.9375rem;}
+
+/* ── Side rail label (from the reference layouts) ── */
+.rail{position:absolute; left:calc(var(--gutter) / 2 - 8px); top:120px; writing-mode:vertical-rl; transform:rotate(180deg);
+  font-family:var(--font-mono); font-size:.6875rem; letter-spacing:.16em; text-transform:uppercase; color:var(--mist); opacity:.8;}
+.rail b{color:var(--accent); font-weight:500;}
+
+/* ── Hero ── */
+.hero{position:relative; min-height:min(100svh, 960px); display:flex; align-items:flex-end; overflow:hidden; isolation:isolate; padding-bottom:clamp(40px, 8vh, 96px);}
+.scene{position:absolute; inset:0; z-index:-1; perspective:1200px;}
+.scene svg{position:absolute; inset:-4% -4% 0 -4%; width:108%; height:104%;}
+.layer{transition:transform .9s var(--ease); will-change:transform;}
+.hero-copy{position:relative; width:100%;}
+.hero-word{
+  font-family:var(--font-display); font-weight:900; line-height:.8; letter-spacing:-.05em;
+  font-size:clamp(6.5rem, 4rem + 15vw, 17rem); color:var(--cream); position:relative; display:inline-block;
+  filter:drop-shadow(0 20px 40px rgba(0,0,0,.25)); /* not text-shadow: the letter masks would clip it into boxes */
+}
+.hero-word sup{position:absolute; top:.02em; right:-.38em; font-size:.42em; color:var(--accent); line-height:1;}
+.hero-row{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:32px; align-items:end; margin-top:28px;}
+.hero-text{max-width:46ch;}
+.hero-text p{font-size:clamp(1.0625rem, 1rem + .3vw, 1.25rem); color:var(--cream);}
+.hero-text p em{font-family:var(--font-display); font-style:italic; color:var(--accent);}
+.hero-cta{display:flex; flex-wrap:wrap; gap:12px; margin-top:28px;}
+.hero-meta{text-align:right;}
+.hero-meta .big{font-family:var(--font-display); font-weight:850; font-size:3.5rem; line-height:1; color:var(--accent);}
+.hero-meta .eyebrow{display:block; margin-top:6px;}
+
+/* Districts strip */
+.districts{border-top:1px solid var(--line); border-bottom:1px solid var(--line); background:var(--night);}
+.districts ul{list-style:none; display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px 28px; padding-top:22px; padding-bottom:22px;}
+.districts li{font-family:var(--font-display); font-style:italic; font-size:1.25rem; color:var(--mist);}
+.districts li span{font-family:var(--font-mono); font-style:normal; font-size:.75rem; color:var(--accent); margin-right:8px; letter-spacing:.1em;}
+
+/* ── Sections ── */
+.section{position:relative; padding:clamp(80px, 12vw, 160px) 0;}
+.section.alt{background:var(--night-2);}
+.sec-head{display:grid; grid-template-columns:minmax(0,1fr) minmax(0, 340px); gap:32px; align-items:end; padding-bottom:28px; border-bottom:1px solid var(--line); margin-bottom:28px;}
+.sec-tag{justify-self:end; text-align:right; padding-top:14px; border-top:2px solid var(--cream); width:100%;}
+.sec-intro{margin-bottom:clamp(40px, 6vw, 72px);}
+
+/* Feature cards (numbered, 3D tilt) */
+.cards{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:24px; align-items:start; perspective:1400px;}
+.card{
+  position:relative; display:flex; flex-direction:column; min-height:440px; padding:28px;
+  background:var(--deep); border:1px solid var(--line); border-radius:22px; overflow:hidden;
+  transform-style:preserve-3d; transition:transform .5s var(--ease), box-shadow .3s; will-change:transform;
+}
+.card:nth-child(1){margin-top:0;} .card:nth-child(2){margin-top:48px;} .card:nth-child(3){margin-top:96px;}
+.card.is-tilting{transition:transform .08s linear; box-shadow:0 40px 80px rgba(0,0,0,.35);}
+.card-num{font-family:var(--font-mono); font-size:1.5rem; font-weight:500; color:var(--cream); transform:translateZ(30px);}
+.card-num small{font-size:.75rem; color:var(--accent); margin-left:4px;}
+.card-art{flex:1; display:grid; place-items:center; padding:24px 0; transform:translateZ(60px);}
+.card-art svg{width:min(200px, 70%); height:auto; filter:drop-shadow(0 18px 24px rgba(0,0,0,.3));}
+.card h3{font-family:var(--font-display); font-weight:800; font-size:2rem; line-height:1; letter-spacing:-.02em; transform:translateZ(40px);}
+.card p{color:var(--mist); margin-top:10px; transform:translateZ(24px);}
+.card-bar{position:absolute; left:0; right:0; bottom:0; height:4px; background:var(--accent);} /* ties the set together, like the reference */
+
+/* Steps */
+.steps{list-style:none; display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:32px; counter-reset:s; position:relative;}
+.steps::before{content:""; position:absolute; left:0; right:0; top:44px; height:1px; background:var(--line);} /* connects the steps */
+.step{position:relative;}
+.step-num{display:inline-grid; place-items:center; width:88px; height:88px; border-radius:50%; background:var(--night-2); border:1px solid var(--line);
+  font-family:var(--font-display); font-weight:850; font-size:2.25rem; color:var(--accent); margin-bottom:24px; position:relative;}
+.section.alt .step-num{background:var(--night-2);}
+.step h3{font-family:var(--font-display); font-weight:800; font-size:1.625rem; letter-spacing:-.02em; line-height:1.1; margin-bottom:8px;}
+.step p{color:var(--mist); max-width:34ch;}
+
+/* Reports split */
+.split{display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:clamp(32px, 6vw, 96px); align-items:center;}
+.sheet-stage{perspective:1400px;}
+.sheet{
+  background:var(--cream); color:#1E2A26; border-radius:16px; padding:22px; box-shadow:0 50px 100px rgba(0,0,0,.45);
+  transform:rotateX(14deg) rotateY(-16deg) rotateZ(2deg); transform-style:preserve-3d; transition:transform .9s var(--ease);
+}
+.sheet-stage:hover .sheet{transform:rotateX(4deg) rotateY(-4deg) rotateZ(0);}
+.sheet-head{display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-bottom:14px;}
+.sheet-title{font-family:var(--font-display); font-weight:800; font-size:1.125rem;}
+.sheet-tag{font-family:var(--font-mono); font-size:.6875rem; letter-spacing:.12em; text-transform:uppercase; color:#7A4E0E; background:#FCEFD6; padding:4px 8px; border-radius:6px;}
+.grid{display:grid; grid-template-columns:repeat(22, 1fr); gap:3px;}
+.grid i{aspect-ratio:1; border-radius:3px; background:#E2DDCF;}
+.grid i.p{background:#1C4F40;} .grid i.a{background:#E8A33D;}
+.sheet-legend{display:flex; gap:16px; margin-top:14px; font-size:.75rem; color:#5B655F;}
+.sheet-legend span::before{content:""; display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:-1px; background:var(--c);}
+.ticks{list-style:none; margin-top:28px; display:grid; gap:14px;}
+.ticks li{display:flex; gap:12px; align-items:flex-start;}
+.ticks i{color:var(--accent); margin-top:5px;}
+
+/* Final CTA */
+.final{text-align:left; padding:clamp(96px, 14vw, 180px) 0; position:relative; overflow:hidden;}
+.final .h2{font-size:clamp(3rem, 1.5rem + 7vw, 8rem);}
+.final .h2 span{color:var(--accent);}
+.final-echo{position:absolute; right:-.06em; bottom:-.22em; font-family:var(--font-display); font-weight:900; font-size:clamp(10rem, 26vw, 26rem); line-height:1;
+  color:transparent; -webkit-text-stroke:1.5px rgba(232,163,61,.22); letter-spacing:-.05em; pointer-events:none; user-select:none;}
+.final .hero-cta{position:relative;}
+
+/* Footer */
+.foot{border-top:1px solid var(--line); padding:32px 0;}
+.foot-in{display:flex; flex-wrap:wrap; gap:16px 32px; align-items:center; justify-content:space-between; font-size:.875rem; color:var(--mist);}
+.foot-links{display:flex; gap:24px; list-style:none;}
+.foot-links a:hover{color:var(--cream);}
+
+/* Scroll reveal (3D rise) */
+.rv{opacity:0; transform:perspective(1000px) translateY(28px) rotateX(10deg); transition:opacity .8s var(--ease), transform .8s var(--ease); transition-delay:calc(var(--i,0) * 90ms);}
+.rv.in{opacity:1; transform:none;}
+.card.rv.in{transform:none;}
+
+/* ── Preloader (first visit per session) ── */
+.loader{position:fixed; inset:0; z-index:100; background:var(--night); display:grid; place-items:center;
+  transition:transform .9s cubic-bezier(.8,0,.2,1);}
+.loader.done{transform:translateY(-100%);}
+.loader-count{font-family:var(--font-mono); font-size:.875rem; letter-spacing:.3em; color:var(--mist);}
+.loader-count b{color:var(--accent); font-weight:500;}
+.loader-bar{position:absolute; left:0; bottom:0; height:2px; width:0; background:var(--accent); transition:width .2s linear;}
+
+/* ── Fireflies (WebGL) ── */
+.fx{position:absolute; inset:0; width:100%; height:100%; z-index:0; pointer-events:none;}
+.hero-copy{z-index:1;}
+
+/* ── Cursor ring (mouse only; native cursor stays) ── */
+.cursor{position:fixed; left:0; top:0; z-index:90; width:36px; height:36px; margin:-18px 0 0 -18px; border-radius:50%;
+  border:1.5px solid var(--cream); pointer-events:none; mix-blend-mode:difference; opacity:0;
+  transition:width .25s var(--ease), height .25s var(--ease), margin .25s var(--ease), opacity .25s, background-color .25s;}
+.cursor.on{opacity:1;}
+.cursor.big{width:72px; height:72px; margin:-36px 0 0 -36px; background:rgba(246,241,230,.9);}
+
+/* ── Split text reveal ── */
+.w{display:inline-block; overflow:hidden; vertical-align:top; padding:0 .04em .2em; margin:0 -.04em -.2em;} /* room for italic overhang and descenders */
+.wi{display:inline-block; transform:translateY(110%); transition:transform 1s var(--ease); transition-delay:calc(var(--d,0) * 45ms);}
+.split-in .wi{transform:none;}
+.split-done .w{overflow:visible;} /* masks off once revealed, so nothing stays clipped */
+
+/* ── What's inside (4 columns) ── */
+.inside{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:clamp(24px, 3vw, 48px);}
+.inside h3{font-family:var(--font-display); font-weight:800; font-size:1.5rem; letter-spacing:-.02em; padding-bottom:14px; margin-bottom:16px; border-bottom:1px solid var(--line);}
+.inside h3 span{font-family:var(--font-mono); font-size:.75rem; font-weight:500; color:var(--accent); margin-right:10px; letter-spacing:.1em; vertical-align:middle;}
+.inside ul{list-style:none; display:grid; gap:10px; color:var(--mist);}
+
+/* ── Pinned scroll story (How it works) ── */
+.story-track{position:relative; height:320vh;}
+.story-sticky{position:sticky; top:0; height:100vh; height:100svh; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:clamp(32px, 6vw, 96px); align-items:center;}
+.story-stage{perspective:1600px; display:grid; place-items:center; height:min(520px, 70vh);}
+.prism{position:relative; width:min(360px, 80%); aspect-ratio:3/4; transform-style:preserve-3d; transform:rotateX(-8deg) rotateY(var(--ry, 0deg));
+  transition:transform .15s linear;}
+.face{position:absolute; inset:0; border-radius:22px; padding:24px; background:var(--cream); color:#1E2A26;
+  box-shadow:0 40px 90px rgba(0,0,0,.4); backface-visibility:hidden; display:flex; flex-direction:column; gap:12px;
+  transform:rotateY(calc(var(--n) * 120deg)) translateZ(calc(min(360px, 80vw) * .2887 + 12px));}
+.face-tag{font-family:var(--font-mono); font-size:.6875rem; letter-spacing:.14em; text-transform:uppercase; color:#7A4E0E;}
+.face-title{font-family:var(--font-display); font-weight:850; font-size:1.75rem; line-height:1; letter-spacing:-.02em;}
+.f-field{height:38px; border-radius:10px; background:#fff; border:1px solid #E2DDCF;}
+.f-label{height:8px; width:40%; border-radius:4px; background:#D5CFC0; margin-top:4px;}
+.f-btn{height:42px; border-radius:10px; background:var(--accent); margin-top:auto;}
+.f-otp{display:grid; grid-template-columns:repeat(6,1fr); gap:6px; margin:auto 0;}
+.f-otp span{aspect-ratio:3/4; border-radius:10px; background:#fff; border:1.5px solid #E2DDCF; display:grid; place-items:center;
+  font-family:var(--font-display); font-weight:850; font-size:1.5rem; color:#123D31;}
+.f-otp span:nth-child(-n+4){border-color:#1C4F40;}
+.f-row{display:flex; align-items:center; gap:10px; padding:8px 0; border-top:1px solid #E2DDCF;}
+.f-row i{width:28px; height:28px; border-radius:50%; background:#E2DDCF; flex:none;}
+.f-row b{height:8px; flex:1; border-radius:4px; background:#D5CFC0;}
+.f-chip{font-size:.6875rem; font-weight:600; padding:4px 8px; border-radius:999px; background:#E7F0EA; color:#24513A;}
+.f-chip.a{background:#FCEFD6; color:#7A4E0E;}
+.story .steps{grid-template-columns:1fr; gap:28px;}
+.story .steps::before{left:44px; right:auto; top:0; bottom:0; width:1px; height:auto;}
+.story .step{display:grid; grid-template-columns:88px minmax(0,1fr); column-gap:24px; opacity:.38; transition:opacity .4s;}
+.story .step.active{opacity:1;}
+.story .step-num{grid-row:span 2; margin-bottom:0; transition:background-color .4s, color .4s;}
+.story .step.active .step-num{background:var(--accent); color:#1E2A26; border-color:var(--accent);}
+.story-count{font-family:var(--font-mono); font-size:.75rem; letter-spacing:.16em; color:var(--mist); margin-bottom:24px;}
+.story-count b{color:var(--accent); font-weight:500;}
+
+/* ── Responsive ── */
+@media (max-width:1024px){
+  .nav-links{display:none;}
+  .inside{grid-template-columns:1fr 1fr;}
+  .cards{grid-template-columns:1fr 1fr;}
+  .card:nth-child(n){margin-top:0;}
+  .card:nth-child(3){grid-column:1 / -1; min-height:340px;}
+  .split{grid-template-columns:1fr;}
+}
+@media (max-width:720px){
+  .rail{display:none;}
+  /* Landscape becomes a band above the copy, so text never sits on the sun or house */
+  .hero{min-height:0; padding-top:calc(76px + 30vh);}
+  .scene{bottom:auto; height:calc(76px + 34vh);}
+  /* No pinning on phones: the story becomes a plain list */
+  .story-track{height:auto;}
+  .story-sticky{position:static; height:auto; grid-template-columns:1fr;}
+  .story{padding:clamp(80px, 12vw, 160px) 0;}
+  .story-stage{display:none;}
+  .story .step{grid-template-columns:64px minmax(0,1fr); column-gap:20px; opacity:1;}
+  .story .steps::before{left:32px;}
+  .inside{grid-template-columns:1fr;}
+  .hero-row{grid-template-columns:1fr;}
+  .hero-meta{text-align:left;}
+  .sec-head{grid-template-columns:1fr;}
+  .sec-tag{justify-self:start; text-align:left;}
+  .cards{grid-template-columns:1fr;}
+  .card{min-height:0;}
+  .card:nth-child(3){min-height:0;}
+  .steps{grid-template-columns:1fr; gap:40px;}
+  .steps::before{left:32px; right:auto; top:0; bottom:0; width:1px; height:auto;}
+  .step{display:grid; grid-template-columns:64px minmax(0,1fr); column-gap:20px; align-items:start;}
+  .step-num{grid-row:span 2; width:64px; height:64px; font-size:1.75rem; margin-bottom:0;}
+  .districts ul{justify-content:flex-start;}
+  .grid{grid-template-columns:repeat(14, 1fr);}
+  .grid i:nth-child(n+99){display:none;}
+}
+@media (max-width:480px){
+  .nav-cta .btn-ghost{display:none;}
+  .hero-cta .btn{width:100%;}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto;}
+  *,*::before,*::after{transition-duration:.01ms !important; animation-duration:.01ms !important;}
+  .rv{opacity:1; transform:none;}
+  .sheet{transform:none;}
+  .wi{transform:none;}
+  .story-track{height:auto;}
+  .story-sticky{position:static; height:auto;}
+  .story{padding:clamp(80px, 12vw, 160px) 0;}
+  .story .step{opacity:1;}
+}
+</style>
+</head>
+<body>
+<script>
+// Preloader: first visit per browser session only, never with reduced motion. Added by JS so it can't block a no-JS visit.
+(function () {
+  try { if (sessionStorage.getItem('cdcLoaded') || matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) { return; }
+  var l = document.createElement('div');
+  l.className = 'loader'; l.id = 'loader'; l.setAttribute('aria-hidden', 'true');
+  l.innerHTML = '<p class="loader-count">CDC <b id="loaderPct">0%</b></p><span class="loader-bar" id="loaderBar"></span>';
+  document.body.appendChild(l);
+})();
+</script>
+<div class="cursor" id="cursor" aria-hidden="true"></div>
+
+<!-- ── NAV ── -->
+<header class="nav" id="nav">
+  <div class="wrap nav-in">
+    <a href="{% url 'landing' %}" class="brand" aria-label="CDC Care Tracker home">
+      <span class="brand-mark" aria-hidden="true"><i class="fa-solid fa-children"></i></span>
+      <span class="brand-name">CDC Care<em>Tracker</em></span>
+    </a>
+    <nav aria-label="Page sections">
+      <ul class="nav-links">
+        <li><a href="#features">Features</a></li>
+        <li><a href="#how">How it works</a></li>
+        <li><a href="#reports">Reports</a></li>
+      </ul>
+    </nav>
+    <div class="nav-cta">
+      {% if request.user.is_authenticated %}
+        <a href="{% url 'dashboard' %}" class="btn btn-primary">Go to dashboard</a>
+      {% else %}
+        <a href="{% url 'index' %}" class="btn btn-ghost">Log in</a>
+        <a href="{% url 'register' %}" class="btn btn-primary">Create account</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+<main>
+<!-- ── HERO ── -->
+<section class="hero" aria-labelledby="hero-title">
+  <div class="scene" aria-hidden="true">
+    <svg viewBox="0 0 1440 900" preserveAspectRatio="xMaxYMax slice" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#0B2A21"/><stop offset=".6" stop-color="#143F33"/><stop offset="1" stop-color="#1C4F40"/>
+        </linearGradient>
+        <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#0B2A21" stop-opacity="0"/><stop offset="1" stop-color="#0B2A21"/>
+        </linearGradient>
+      </defs>
+      <rect width="1440" height="900" fill="url(#sky)"/>
+      <!-- sun with poster rings -->
+      <g class="layer" data-depth="6">
+        <circle cx="1080" cy="300" r="120" fill="#E8A33D"/>
+        <circle cx="1080" cy="300" r="160" fill="none" stroke="#E8A33D" stroke-opacity=".35" stroke-width="1.5"/>
+        <circle cx="1080" cy="300" r="205" fill="none" stroke="#E8A33D" stroke-opacity=".18" stroke-width="1.5"/>
+        <circle cx="1080" cy="300" r="255" fill="none" stroke="#E8A33D" stroke-opacity=".09" stroke-width="1.5"/>
+      </g>
+      <!-- far hills -->
+      <g class="layer" data-depth="12">
+        <path d="M-60 560 C 160 430, 330 470, 520 520 S 900 420, 1120 470 S 1420 430, 1520 470 L1520 900 L-60 900Z" fill="#24604E"/>
+      </g>
+      <!-- mid hills + day care center -->
+      <g class="layer" data-depth="22">
+        <path d="M-60 640 C 220 540, 420 600, 640 610 S 1000 540, 1240 590 S 1460 560, 1520 580 L1520 900 L-60 900Z" fill="#1C4F40"/>
+        <g transform="translate(1000 512)">
+          <rect x="0" y="40" width="150" height="78" fill="#F6F1E6"/>
+          <path d="M-14 44 L75 -8 L164 44Z" fill="#E8A33D"/>
+          <rect x="62" y="72" width="26" height="46" fill="#123D31"/>
+          <rect x="18" y="62" width="26" height="22" fill="#123D31"/>
+          <rect x="106" y="62" width="26" height="22" fill="#123D31"/>
+          <rect x="112" y="-4" width="12" height="28" fill="#F6F1E6"/>
+        </g>
+        <g fill="#123D31">
+          <path d="M880 600 l22 -70 l22 70z"/><path d="M915 604 l16 -52 l16 52z"/>
+          <path d="M1190 588 l20 -64 l20 64z"/><path d="M1222 592 l14 -46 l14 46z"/>
+        </g>
+      </g>
+      <!-- near hills -->
+      <g class="layer" data-depth="36">
+        <path d="M-60 740 C 200 660, 460 720, 760 720 S 1200 660, 1520 700 L1520 900 L-60 900Z" fill="#123D31"/>
+        <g fill="#0E3329">
+          <path d="M120 712 l28 -90 l28 90z"/><path d="M160 716 l20 -66 l20 66z"/>
+          <path d="M1300 700 l26 -84 l26 84z"/><path d="M1338 704 l18 -60 l18 60z"/>
+        </g>
+      </g>
+      <rect y="560" width="1440" height="340" fill="url(#fade)"/>
+    </svg>
+  </div>
+
+  <canvas class="fx" id="fx" aria-hidden="true"></canvas>
+  <p class="rail"><b>00</b> / Welcome</p>
+
+  <div class="wrap hero-copy">
+    <p class="eyebrow rv">Barangay Child Development Center</p>
+    <h1 id="hero-title" class="hero-word" aria-label="Care"><span data-split="chars">CARE</span><sup aria-hidden="true">*</sup></h1>
+    <div class="hero-row">
+      <div class="hero-text rv" style="--i:2">
+        <p><em>*</em> Daily attendance, child records and monthly ECCD reports for day care workers, in one place.</p>
+        <div class="hero-cta">
+          {% if request.user.is_authenticated %}
+            <a href="{% url 'dashboard' %}" class="btn btn-primary btn-lg">Go to dashboard <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+          {% else %}
+            <a href="{% url 'register' %}" class="btn btn-primary btn-lg">Create an account <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+            <a href="{% url 'index' %}" class="btn btn-ghost btn-lg">Log in</a>
+          {% endif %}
+        </div>
+      </div>
+      <div class="hero-meta rv" style="--i:3">
+        <div class="big">{{ districts|length }}</div>
+        <span class="eyebrow">Field offices</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Districts -->
+<div class="districts" aria-label="Field office districts">
+  <ul class="wrap">
+    {% for d in districts %}<li><span>{{ forloop.counter|stringformat:"02d" }}</span>{{ d }}</li>{% endfor %}
+  </ul>
+</div>
+
+<!-- ── 01 FEATURES ── -->
+<section class="section" id="features" aria-labelledby="features-title">
+  <p class="rail"><b>01</b> / What you can do</p>
+  <div class="wrap">
+    <div class="sec-head rv">
+      <h2 class="h2" id="features-title" data-split><em>Everything your</em><br>center needs.</h2>
+      <p class="sec-tag eyebrow"><b>01</b> / What you can do</p>
+    </div>
+    <p class="lead sec-intro rv">Built around the three things a day care worker does every week: take roll call, keep each child's record up to date, and hand in the monthly report.</p>
+
+    <div class="cards">
+      <article class="card rv" style="--i:0" data-tilt>
+        <p class="card-num">01<small>/03</small></p>
+        <div class="card-art" aria-hidden="true">
+          <svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="92" fill="#1C4F40"/>
+            <rect x="52" y="38" width="96" height="128" rx="10" fill="#F6F1E6"/><rect x="78" y="28" width="44" height="20" rx="6" fill="#E8A33D"/>
+            <g fill="#1C4F40"><rect x="66" y="66" width="14" height="14" rx="3"/><rect x="66" y="94" width="14" height="14" rx="3"/><rect x="66" y="122" width="14" height="14" rx="3" fill="#E8A33D"/></g>
+            <g fill="#AFC0B7"><rect x="88" y="70" width="46" height="6" rx="3"/><rect x="88" y="98" width="40" height="6" rx="3"/><rect x="88" y="126" width="44" height="6" rx="3"/></g>
+            <path d="M69 73l4 4 6-8M69 101l4 4 6-8" stroke="#F6F1E6" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <h3>Daily attendance</h3>
+        <p>Mark each child present or absent in one pass, for today or a past date, with a warning before you overwrite a saved day.</p>
+        <span class="card-bar"></span>
+      </article>
+
+      <article class="card rv" style="--i:1" data-tilt>
+        <p class="card-num">02<small>/03</small></p>
+        <div class="card-art" aria-hidden="true">
+          <svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="92" fill="#1C4F40"/>
+            <path d="M44 62h44l10 12h58v84H44z" fill="#E8A33D"/><rect x="56" y="80" width="88" height="70" rx="6" fill="#F6F1E6"/>
+            <circle cx="82" cy="106" r="12" fill="#1C4F40"/><path d="M66 136c4-12 28-12 32 0" fill="#1C4F40"/>
+            <g fill="#AFC0B7"><rect x="106" y="98" width="28" height="6" rx="3"/><rect x="106" y="112" width="22" height="6" rx="3"/></g>
+            <path d="M140 52v34" stroke="#F6F1E6" stroke-width="4" stroke-linecap="round"/><path d="M142 52h22l-6 8 6 8h-22z" fill="#B7402C"/></svg>
+        </div>
+        <h3>Child records</h3>
+        <p>Profiles, recent attendance and health or behavior flags together, so follow-ups don't get lost between visits.</p>
+        <span class="card-bar"></span>
+      </article>
+
+      <article class="card rv" style="--i:2" data-tilt>
+        <p class="card-num">03<small>/03</small></p>
+        <div class="card-art" aria-hidden="true">
+          <svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="92" fill="#1C4F40"/>
+            <rect x="48" y="44" width="104" height="116" rx="8" fill="#F6F1E6"/>
+            <g fill="#1C4F40"><rect x="62" y="112" width="14" height="34" rx="2"/><rect x="84" y="92" width="14" height="54" rx="2"/><rect x="128" y="100" width="14" height="46" rx="2"/></g>
+            <rect x="106" y="74" width="14" height="72" rx="2" fill="#E8A33D"/>
+            <g fill="#AFC0B7"><rect x="62" y="58" width="56" height="6" rx="3"/><rect x="62" y="70" width="34" height="6" rx="3"/></g></svg>
+        </div>
+        <h3>Monthly ECCD reports</h3>
+        <p>Export the month's attendance grid to Excel or PDF with totals, a legend and a signature block, ready for the barangay.</p>
+        <span class="card-bar"></span>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ── 02 WHAT'S INSIDE (4 columns, like an "area of expertise" list) ── -->
+<section class="section alt" id="inside" aria-labelledby="inside-title">
+  <p class="rail"><b>02</b> / What's inside</p>
+  <div class="wrap">
+    <div class="sec-head rv">
+      <h2 class="h2" id="inside-title" data-split><em>Small tool,</em><br>full kit.</h2>
+      <p class="sec-tag eyebrow"><b>02</b> / What's inside</p>
+    </div>
+    <div class="inside">
+      <div class="rv" style="--i:0">
+        <h3><span>A</span>Attendance</h3>
+        <ul><li>Daily roll call</li><li>Past-date entries</li><li>Overwrite warning</li><li>Present / absent totals</li></ul>
+      </div>
+      <div class="rv" style="--i:1">
+        <h3><span>B</span>Records</h3>
+        <ul><li>Child profiles</li><li>Barangay and address</li><li>Recent attendance</li><li>Search by name</li></ul>
+      </div>
+      <div class="rv" style="--i:2">
+        <h3><span>C</span>Follow-ups</h3>
+        <ul><li>Absence streak flags</li><li>Underweight and illness</li><li>Behavioral notes</li><li>Resolve when done</li></ul>
+      </div>
+      <div class="rv" style="--i:3">
+        <h3><span>D</span>Reports</h3>
+        <ul><li>Monthly ECCD grid</li><li>Excel (.xlsx)</li><li>Landscape A4 PDF</li><li>Print preview</li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── 03 HOW IT WORKS: pinned while scrolling turns a 3D prism through the three steps ── -->
+<section class="story" id="how" aria-labelledby="how-title">
+  <div class="story-track" id="storyTrack">
+    <div class="story-sticky wrap">
+      <div class="story-stage" aria-hidden="true">
+        <div class="prism" id="prism">
+          <div class="face" style="--n:0">
+            <span class="face-tag">Step 1</span>
+            <span class="face-title">Create account</span>
+            <span class="f-label"></span><span class="f-field"></span>
+            <span class="f-label"></span><span class="f-field"></span>
+            <span class="f-label"></span><span class="f-field"></span>
+            <span class="f-btn"></span>
+          </div>
+          <div class="face" style="--n:1">
+            <span class="face-tag">Step 2</span>
+            <span class="face-title">Enter your code</span>
+            <div class="f-otp"><span>4</span><span>8</span><span>2</span><span>9</span><span></span><span></span></div>
+            <span class="f-btn"></span>
+          </div>
+          <div class="face" style="--n:2">
+            <span class="face-tag">Step 3</span>
+            <span class="face-title">Roll call</span>
+            <div class="f-row"><i></i><b></b><span class="f-chip">Present</span></div>
+            <div class="f-row"><i></i><b></b><span class="f-chip">Present</span></div>
+            <div class="f-row"><i></i><b></b><span class="f-chip a">Absent</span></div>
+            <div class="f-row"><i></i><b></b><span class="f-chip">Present</span></div>
+            <span class="f-btn"></span>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <p class="story-count eyebrow"><b>03</b> / How it works</p>
+        <h2 class="h2" id="how-title" data-split style="margin-bottom:40px"><em>Up and running</em><br>in three steps.</h2>
+        <ol class="steps">
+          <li class="step active">
+            <span class="step-num" aria-hidden="true">1</span>
+            <h3>Create your account</h3>
+            <p>Sign up with your name, email and the field office your center belongs to.</p>
+          </li>
+          <li class="step">
+            <span class="step-num" aria-hidden="true">2</span>
+            <h3>Verify your email</h3>
+            <p>Enter the 6-digit code we email you. It keeps every account tied to a real inbox.</p>
+          </li>
+          <li class="step">
+            <span class="step-num" aria-hidden="true">3</span>
+            <h3>Take attendance</h3>
+            <p>Enroll your children once, then mark each day's roll call from a single screen.</p>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── 04 REPORTS ── -->
+<section class="section" id="reports" aria-labelledby="reports-title">
+  <p class="rail"><b>04</b> / Reports</p>
+  <div class="wrap split">
+    <div class="sheet-stage rv" aria-hidden="true">
+      <div class="sheet">
+        <div class="sheet-head"><span class="sheet-title">Monthly attendance</span><span class="sheet-tag">Sample layout</span></div>
+        <div class="grid" id="grid"></div>
+        <div class="sheet-legend"><span style="--c:#1C4F40">Present</span><span style="--c:#E8A33D">Absent</span><span style="--c:#E2DDCF">No session</span></div>
+      </div>
+    </div>
+    <div class="rv" style="--i:1">
+      <p class="eyebrow" style="margin-bottom:16px"><b>03</b> / Reports</p>
+      <h2 class="h2" id="reports-title" data-split><em>Ready for</em><br>the barangay.</h2>
+      <ul class="ticks">
+        <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Pick a month and year; the grid fills itself from your roll calls.</span></li>
+        <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Download as Excel (.xlsx) or a landscape A4 PDF.</span></li>
+        <li><i class="fa-solid fa-check" aria-hidden="true"></i><span>Print preview with daily totals and a signature block.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ── FINAL CTA ── -->
+<section class="final section alt" aria-labelledby="final-title">
+  <span class="final-echo" aria-hidden="true">CDC</span>
+  <div class="wrap">
+    <p class="eyebrow rv" style="margin-bottom:16px">For day care and child development workers</p>
+    <h2 class="h2 rv" id="final-title" data-split style="--i:1"><em>Every child,</em><br><span>accounted for.</span></h2>
+    <div class="hero-cta rv" style="--i:2">
+      {% if request.user.is_authenticated %}
+        <a href="{% url 'dashboard' %}" class="btn btn-primary btn-lg">Go to dashboard <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+      {% else %}
+        <a href="{% url 'register' %}" class="btn btn-primary btn-lg">Create an account <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+        <a href="{% url 'index' %}" class="btn btn-ghost btn-lg">Log in</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <span>© {% now "Y" %} CDC Care Tracker</span>
+    <ul class="foot-links">
+      <li><a href="#features">Features</a></li>
+      <li><a href="#how">How it works</a></li>
+      <li><a href="{% url 'index' %}">Log in</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+  // Nav background once you scroll past the top
+  var nav = document.getElementById('nav');
+  var onScroll = function () { nav.classList.toggle('scrolled', scrollY > 24); };
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+  // Sample report grid (decorative): a repeatable P/A pattern, weekends as "no session"
+  var grid = document.getElementById('grid'), html = '';
+  for (var r = 0; r < 7; r++) for (var c = 0; c < 22; c++) {
+    var weekend = (c % 7 === 5 || c % 7 === 6);
+    var absent = !weekend && ((r * 7 + c * 3) % 11 === 0);
+    html += '<i class="' + (weekend ? '' : absent ? 'a' : 'p') + '"></i>';
+  }
+  grid.innerHTML = html;
+
+  // Scroll reveal
+  var items = document.querySelectorAll('.rv');
+  if (reduce || !('IntersectionObserver' in window)) {
+    items.forEach(function (el) { el.classList.add('in'); });
+  } else {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        var el = e.target;
+        el.classList.add('in'); io.unobserve(el);
+        // Drop the reveal timing once done, so hover tilt responds immediately
+        setTimeout(function () { el.classList.remove('rv', 'in'); }, 1200);
+      });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    items.forEach(function (el) { io.observe(el); });
+  }
+
+  // ── Split headlines into words (or letters) that slide up from a mask ──
+  function split(el) {
+    var chars = el.dataset.split === 'chars', i = 0;
+    (function walk(node) {
+      Array.prototype.slice.call(node.childNodes).forEach(function (n) {
+        if (n.nodeType === 1) { if (n.tagName !== 'BR') walk(n); return; }
+        if (n.nodeType !== 3 || !n.textContent.trim()) return;
+        var frag = document.createDocumentFragment();
+        n.textContent.split(/(\s+)/).forEach(function (part) {
+          if (!part) return;
+          if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(' ')); return; }
+          (chars ? part.split('') : [part]).forEach(function (p) {
+            var w = document.createElement('span'), wi = document.createElement('span');
+            w.className = 'w'; wi.className = 'wi'; wi.style.setProperty('--d', i++); wi.textContent = p;
+            w.appendChild(wi); frag.appendChild(w);
+          });
+        });
+        node.replaceChild(frag, n);
+      });
+    })(el);
+  }
+  var heroSplit = document.querySelector('.hero [data-split]');
+  function splitIn(el) {
+    el.classList.add('split-in');
+    var n = el.querySelectorAll('.wi').length;
+    setTimeout(function () { el.classList.add('split-done'); }, 1000 + n * 45);
+  }
+  if (!reduce) {
+    document.querySelectorAll('[data-split]').forEach(split);
+    var sio = 'IntersectionObserver' in window && new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) { splitIn(e.target); sio.unobserve(e.target); } });
+    }, { rootMargin: '0px 0px -10% 0px' });
+    document.querySelectorAll('[data-split]').forEach(function (el) {
+      if (el === heroSplit) return;
+      if (sio) sio.observe(el); else splitIn(el);
+    });
+  }
+
+  // ── Preloader: count to 100 while the page loads, then lift away and reveal the hero ──
+  var loader = document.getElementById('loader');
+  function revealHero() { if (heroSplit) requestAnimationFrame(function () { splitIn(heroSplit); }); }
+  if (!loader) { revealHero(); } else {
+    var pct = document.getElementById('loaderPct'), bar = document.getElementById('loaderBar');
+    var start = performance.now(), loaded = document.readyState === 'complete', shown = 0;
+    addEventListener('load', function () { loaded = true; });
+    (function step(now) {
+      var t = now - start;
+      // Creep toward 90% until load fires (or 2.5s passes), then finish; never faster than ~0.9s
+      var target = (loaded || t > 2500) ? 100 : Math.min(90, t / 12);
+      shown += (target - shown) * .12 + .4;
+      if (shown > target) shown = target;
+      if (t < 900) shown = Math.min(shown, t / 9);
+      pct.textContent = Math.round(shown) + '%'; bar.style.width = shown + '%';
+      if (shown < 100) return requestAnimationFrame(step);
+      try { sessionStorage.setItem('cdcLoaded', '1'); } catch (e) {}
+      loader.classList.add('done'); setTimeout(revealHero, 250);
+      setTimeout(function () { loader.remove(); }, 1000);
+    })(start);
+  }
+
+  // ── How it works: pinned while you scroll; the prism turns one face per step ──
+  var track = document.getElementById('storyTrack'), prism = document.getElementById('prism');
+  var steps = document.querySelectorAll('.story .step');
+  var wide = matchMedia('(min-width: 721px)');
+  function story() {
+    if (reduce || !wide.matches) return;
+    var r = track.getBoundingClientRect(), span = r.height - innerHeight;
+    var p = Math.min(1, Math.max(0, -r.top / span));
+    var idx = Math.min(2, Math.floor(p * 3));
+    // Hold on each face, then snap-turn between them (eased), so faces read flat-on
+    var seg = p * 3 - idx, local = Math.min(1, Math.max(0, (seg - .6) / .4));
+    var eased = idx === 2 ? 0 : local * local * (3 - 2 * local);
+    prism.style.setProperty('--ry', (-(idx + eased) * 120).toFixed(2) + 'deg');
+    steps.forEach(function (s, k) { s.classList.toggle('active', k === idx); });
+  }
+  addEventListener('scroll', story, { passive: true }); addEventListener('resize', story); story();
+
+  // ── Fireflies: WebGL points drifting over the hero, scattering from the pointer ──
+  (function fireflies() {
+    var cv = document.getElementById('fx');
+    var gl = cv && (cv.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: false }));
+    if (!gl) return;
+    var N = innerWidth < 721 ? 220 : 520;
+    var vs = 'attribute vec2 aPos; attribute float aSeed; uniform float uTime; uniform vec2 uRes; uniform vec2 uCursor; uniform float uDpr; varying float vA; varying float vS;' +
+      'void main(){ float t=uTime*.00012; vec2 p=aPos;' +
+      ' p.x+=sin(t*6.+aSeed*40.)*.025+sin(t*2.3+aSeed*13.)*.03; p.y+=cos(t*5.+aSeed*27.)*.03;' +
+      ' vec2 px=p*uRes; vec2 d=px-uCursor; float dist=length(d);' +
+      ' px+=normalize(d+.0001)*(1.-smoothstep(0.,180.,dist))*60.;' +
+      ' vec2 clip=px/uRes*2.-1.; gl_Position=vec4(clip.x,-clip.y,0.,1.);' +
+      ' vA=.35+.65*(.5+.5*sin(uTime*.002*(.5+aSeed)+aSeed*60.)); vS=aSeed;' +
+      ' gl_PointSize=(1.5+aSeed*3.5)*uDpr; }';
+    var fs = 'precision mediump float; varying float vA; varying float vS;' +
+      'void main(){ float d=length(gl_PointCoord-.5); float a=smoothstep(.5,0.,d);' +
+      ' vec3 c=mix(vec3(.91,.64,.24),vec3(.98,.95,.86),step(.7,vS)); gl_FragColor=vec4(c,a*vA); }';
+    function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+    var prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+    gl.useProgram(prog);
+    var data = new Float32Array(N * 3);
+    for (var k = 0; k < N; k++) { data[k*3] = Math.random(); data[k*3+1] = .05 + Math.random() * .7; data[k*3+2] = Math.random(); }
+    var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    var aPos = gl.getAttribLocation(prog, 'aPos'), aSeed = gl.getAttribLocation(prog, 'aSeed');
+    gl.enableVertexAttribArray(aPos); gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 12, 0);
+    gl.enableVertexAttribArray(aSeed); gl.vertexAttribPointer(aSeed, 1, gl.FLOAT, false, 12, 8);
+    var uTime = gl.getUniformLocation(prog, 'uTime'), uRes = gl.getUniformLocation(prog, 'uRes'),
+        uCursor = gl.getUniformLocation(prog, 'uCursor'), uDpr = gl.getUniformLocation(prog, 'uDpr');
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+    var dpr = Math.min(devicePixelRatio || 1, 2), w = 0, h = 0;
+    var cur = { x: -999, y: -999 }, aim = { x: -999, y: -999 };
+    function size() {
+      w = cv.clientWidth; h = cv.clientHeight;
+      cv.width = w * dpr; cv.height = h * dpr; gl.viewport(0, 0, cv.width, cv.height);
+    }
+    size(); addEventListener('resize', size);
+    cv.parentNode.addEventListener('pointermove', function (e) {
+      var r = cv.getBoundingClientRect(); aim.x = e.clientX - r.left; aim.y = e.clientY - r.top;
+    });
+    cv.parentNode.addEventListener('pointerleave', function () { aim.x = aim.y = -999; });
+    function draw(t) {
+      cur.x += (aim.x - cur.x) * .08; cur.y += (aim.y - cur.y) * .08;
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform1f(uTime, t); gl.uniform2f(uRes, w, h); gl.uniform2f(uCursor, cur.x, cur.y); gl.uniform1f(uDpr, dpr);
+      gl.drawArrays(gl.POINTS, 0, N);
+    }
+    if (reduce) { draw(0); return; }
+    // Only animate while the hero is on screen and the tab is visible
+    var visible = true, raf = 0;
+    function loop(t) { draw(t); raf = requestAnimationFrame(loop); }
+    function sync() { cancelAnimationFrame(raf); if (visible && !document.hidden) raf = requestAnimationFrame(loop); }
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { visible = e[0].isIntersecting; sync(); }).observe(cv);
+    document.addEventListener('visibilitychange', sync); sync();
+  })();
+
+  if (reduce || !fine) return;
+
+  // ── Cursor ring: trails the pointer, grows over anything clickable ──
+  var ring = document.getElementById('cursor'), rx = -100, ry = -100, mx = -100, my = -100;
+  addEventListener('pointermove', function (e) {
+    mx = e.clientX; my = e.clientY; ring.classList.add('on');
+    ring.classList.toggle('big', !!e.target.closest('a, button, [data-cursor]'));
+  });
+  document.addEventListener('pointerleave', function () { ring.classList.remove('on'); });
+  (function follow() {
+    rx += (mx - rx) * .18; ry += (my - ry) * .18;
+    ring.style.transform = 'translate(' + rx.toFixed(1) + 'px,' + ry.toFixed(1) + 'px)';
+    requestAnimationFrame(follow);
+  })();
+
+  // Hero: landscape layers shift by depth with the pointer (3D parallax)
+  var layers = document.querySelectorAll('.layer');
+  addEventListener('pointermove', function (e) {
+    var x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5;
+    layers.forEach(function (l) {
+      var d = parseFloat(l.dataset.depth);
+      l.style.transform = 'translate(' + (-x * d).toFixed(1) + 'px,' + (-y * d * .5).toFixed(1) + 'px)';
+    });
+  });
+
+  // Feature cards lean toward the pointer
+  document.querySelectorAll('[data-tilt]').forEach(function (el) {
+    el.addEventListener('pointermove', function (e) {
+      var r = el.getBoundingClientRect();
+      var x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      el.classList.add('is-tilting');
+      el.style.transform = 'rotateX(' + (-y * 10).toFixed(2) + 'deg) rotateY(' + (x * 12).toFixed(2) + 'deg)';
+    });
+    el.addEventListener('pointerleave', function () { el.classList.remove('is-tilting'); el.style.transform = ''; });
+  });
+})();
+</script>
+</body>
+</html>

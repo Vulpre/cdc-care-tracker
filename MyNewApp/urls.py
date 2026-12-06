@@ -4,7 +4,8 @@ from MyNewApp import views
 
 urlpatterns = [
     # Auth
-    path('', views.index, name='index'),
+    path('', views.landing, name='landing'),
+    path('login/', views.index, name='index'),  # name kept as 'index' so existing links/redirects still work
     path('register/', views.register_view, name='register'),
     path('logout/', views.logout_view, name='logout'),
 

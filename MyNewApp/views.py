@@ -30,6 +30,16 @@ def _apply_field_office_db(request):
             set_db_alias('default')
 
 
+# ── LANDING ──────────────────────────────────────────────────
+
+def landing(request):
+    """Public landing page at '/'. Signed-in users see a 'Go to dashboard' button instead of log in."""
+    from MyNewApp.models import FIELD_OFFICE_CHOICES
+    # "Field Office 1 — Ayala District" -> "Ayala"
+    districts = [label.split('—')[-1].replace('District', '').strip() for _, label in FIELD_OFFICE_CHOICES]
+    return render(request, 'landing.html', {'districts': districts})
+
+
 # ── LOGIN / LOGOUT / PASSWORD RESET ──────────────────────────
 
 def index(request):
@@ -241,6 +251,8 @@ def dashboard(request):
         'total_children':    total_children,
         'present_today':     present_today,
         'absent_today':      absent_today,
+        'marked_today':      present_today + absent_today,
+        'left_to_mark':      max(total_children - present_today - absent_today, 0),
         'unresolved_flags':  unresolved_flags,
         'children':          children,
         'recent_flags':      recent_flags,

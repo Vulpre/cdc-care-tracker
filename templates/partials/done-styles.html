@@ -1,0 +1,24 @@
+<style>
+/* Shared "task finished" screen (peak-end rule): one clear moment, one next step. */
+.done{ max-width:640px; margin:clamp(8px, 4vh, 48px) auto 0; }
+.done-badge{
+  width:72px; height:72px; border-radius:20px; display:grid; place-items:center;
+  background:var(--accent); color:var(--primary-ink); font-size:30px; margin-bottom:var(--s5);
+  box-shadow:0 14px 30px rgba(232,163,61,.35);
+  animation:flip-in .9s var(--ease-out) .15s backwards;
+}
+@keyframes flip-in{
+  from{ opacity:0; transform:perspective(600px) rotateY(-120deg) scale(.6); }
+  60% { opacity:1; transform:perspective(600px) rotateY(12deg) scale(1.04); }
+  to  { transform:perspective(600px) rotateY(0) scale(1); }
+}
+.done .eyebrow{ margin-bottom:var(--s2); }
+.done-title{ color:var(--primary-ink); font-size:clamp(2.25rem, 1.4rem + 3vw, 4rem); margin-bottom:var(--s6); overflow-wrap:anywhere; }
+.done-title em{ color:var(--ink-soft); }
+.done-figures{ display:flex; gap:var(--s6); flex-wrap:wrap; margin-bottom:var(--s6); }
+.done-figure{ display:flex; flex-direction:column; align-items:flex-start; gap:var(--s2); }
+.done-figure .num{ font-size:clamp(3rem, 2rem + 4vw, 5rem); font-weight:850; line-height:.9; color:var(--primary-ink); }
+.done-lead{ display:flex; flex-wrap:wrap; align-items:center; gap:var(--s3); color:var(--ink-soft); margin-bottom:var(--s6); max-width:52ch; }
+.done-actions{ display:flex; flex-wrap:wrap; gap:var(--s3); align-items:center; }
+@media (max-width:480px){ .done-actions .btn{ width:100%; } }
+</style>

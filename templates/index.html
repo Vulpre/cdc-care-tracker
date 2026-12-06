@@ -3,8 +3,8 @@
 {% block title %}Log in{% endblock %}
 
 {% block content %}
-<h1 class="page-title">Log in</h1>
-<p class="page-sub">Welcome back. Log in to take attendance and manage your center's records.</p>
+<h1 class="page-title"><em>Hello,</em> welcome back.</h1>
+<p class="page-sub">Log in to take attendance and manage your center's records.</p>
 
 {% if error %}
 <div class="alert alert-error" role="alert" id="login-error">
@@ -48,6 +48,4 @@
 
   <button type="submit" class="btn" id="submit-btn">Log in</button>
 </form>
-
-<p class="switch">New here? <a href="{% url 'register' %}">Create an account</a></p>
 {% endblock %}
