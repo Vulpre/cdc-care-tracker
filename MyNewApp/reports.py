@@ -19,27 +19,49 @@ from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 
 
-def get_monthly_attendance_data(year: int, month: int, user=None):
+def get_monthly_attendance_data(year: int, month: int, user=None, db_aliases=None):
     """
     Computes a full attendance grid and statistics for the given year and month.
-    Scoped to the provided user if provided.
+    Scoped to the provided user if non-superuser, and across db_aliases when provided.
     """
+    from django.db import DatabaseError, OperationalError, ProgrammingError
+    from django.test.testcases import DatabaseOperationForbidden
+
     num_days = calendar.monthrange(year, month)[1]
     month_name = calendar.month_name[month]
 
-    child_qs = Child.objects.all()
-    if user is not None:
-        child_qs = child_qs.filter(user_id=user.id)
-    children = child_qs.order_by('last_name', 'first_name')
+    aliases = list(db_aliases) if db_aliases is not None else [None]
+    children = []
+    att_dict = {}
 
-    attendances = Attendance.objects.filter(
-        child__in=children,
-        date__year=year,
-        date__month=month
-    ).select_related('child')
+    for alias in aliases:
+        try:
+            child_qs = Child.objects.using(alias) if alias else Child.objects.all()
+            if user is not None and not getattr(user, 'is_superuser', False):
+                child_qs = child_qs.filter(user_id=user.id)
+            db_children = list(child_qs.order_by('last_name', 'first_name'))
+            if not db_children:
+                continue
 
-    # Mapping: (child_id, day_int) -> status ('Present' / 'Absent')
-    att_dict = {(att.child_id, att.date.day): att.status for att in attendances}
+            db_key = alias or 'default'
+            for c in db_children:
+                c.db_alias = db_key
+            children.extend(db_children)
+
+            att_qs = Attendance.objects.using(alias) if alias else Attendance.objects
+            attendances = att_qs.filter(
+                child_id__in=[c.id for c in db_children],
+                date__year=year,
+                date__month=month,
+            )
+            for att in attendances:
+                att_dict[(db_key, att.child_id, att.date.day)] = att.status
+        except (DatabaseError, OperationalError, ProgrammingError, DatabaseOperationForbidden):
+            if alias is None:
+                raise
+            continue
+
+    children.sort(key=lambda c: ((c.last_name or '').lower(), (c.first_name or '').lower()))
 
     children_data = []
     class_daily_present = {d: 0 for d in range(1, num_days + 1)}
@@ -52,7 +74,7 @@ def get_monthly_attendance_data(year: int, month: int, user=None):
         absent_cnt = 0
 
         for d in range(1, num_days + 1):
-            st = att_dict.get((child.id, d))
+            st = att_dict.get((child.db_alias, child.id, d))
             if st == 'Present':
                 present_cnt += 1
                 class_daily_present[d] += 1

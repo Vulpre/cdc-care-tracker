@@ -19,8 +19,11 @@
 {% block content %}
 <div style="max-width:600px; margin:0 auto;">
   <div class="card">
-    <form method="POST" action="/child/{{ child.id }}/edit/">
+    <form method="POST" action="/child/{{ child.id }}/edit/{% if is_system_admin %}?db={{ db_alias }}{% endif %}">
       {% csrf_token %}
+      {% if is_system_admin %}
+        <input type="hidden" name="db_alias" value="{{ db_alias }}">
+      {% endif %}
       {% if form.errors %}
         <div style="background:rgba(183,64,44,0.1); color:var(--alert); padding:12px; border-radius:8px; margin-bottom:16px; font-size:13px; font-weight:600;">
           <i class="fa-solid fa-triangle-exclamation"></i> Please correct the errors below.

@@ -49,4 +49,8 @@ urlpatterns = [
     path('report/attendance/excel/', views.export_attendance_excel, name='export_attendance_excel'),
     path('report/attendance/pdf/', views.export_attendance_pdf, name='export_attendance_pdf'),
     path('report/attendance/preview/', views.attendance_monthly_preview, name='attendance_monthly_preview'),
+
+    # System Admin (Superuser)
+    path('manage/scope/', views.set_admin_scope, name='set_admin_scope'),
+    path('manage/users/', views.admin_users, name='admin_users'),
 ]

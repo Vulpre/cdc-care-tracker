@@ -142,7 +142,7 @@
   <div class="print-sheet">
     <div class="report-header">
       <div class="gov-sub">Early Childhood Care and Development (ECCD) Program</div>
-      <div class="center-title">Child Development Center</div>
+      <div class="center-title">{{ center_name|default:"Child Development Center" }}</div>
       <div class="report-period-title">
         ECCD Attendance Register for {{ data.month_name }} {{ data.year }}
       </div>
@@ -151,7 +151,7 @@
     <div class="report-meta-grid">
       <div>
         <div class="meta-lbl">Center Program</div>
-        <div class="meta-val">Child Development Center</div>
+        <div class="meta-val">{{ center_name|default:"Child Development Center" }}</div>
       </div>
       <div>
         <div class="meta-lbl">Reporting Period</div>

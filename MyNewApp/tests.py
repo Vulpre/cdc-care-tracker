@@ -358,3 +358,224 @@ class CDCCareTrackerTestCase(TestCase):
         over = predict_nutritional_status(dob_3yr, 'Male', 20.5, 96.0)
         self.assertEqual(over['status'], 'Overweight')
         self.assertTrue(over['is_at_risk'])
+
+
+class SystemAdminSuperuserTestCase(TestCase):
+    databases = '__all__'
+
+    def setUp(self):
+        from MyNewApp.models import UserProfile
+
+        self.client = Client()
+        self.admin = User.objects.create_superuser(
+            username='Alejandro',
+            email='alejandrozambales432@gmail.com',
+            password='AdminPassword2026!',
+            first_name='Alejandro',
+            last_name='Zambales',
+        )
+        self.worker1 = User.objects.create_user(
+            username='worker_fo1',
+            email='w1@example.com',
+            password='WorkerPassword2026!',
+            first_name='Elena',
+            last_name='Cruz',
+        )
+        UserProfile.objects.create(user=self.worker1, field_office='fo1')
+
+        self.worker2 = User.objects.create_user(
+            username='worker_fo2',
+            email='w2@example.com',
+            password='WorkerPassword2026!',
+            first_name='Marco',
+            last_name='Dizon',
+        )
+        UserProfile.objects.create(user=self.worker2, field_office='fo2')
+
+        # Create children in separate databases (both with low IDs that can collide)
+        self.child_default = Child.objects.using('default').create(
+            user_id=self.admin.id,
+            first_name='Liam',
+            last_name='Navarro',
+            date_of_birth=date(2021, 3, 10),
+            gender='Male',
+            address='Default Zone 1',
+        )
+        self.child_fo1 = Child.objects.using('fo1_db').create(
+            user_id=self.worker1.id,
+            first_name='Sofia',
+            last_name='Ramos',
+            date_of_birth=date(2020, 7, 14),
+            gender='Female',
+            address='Ayala District',
+        )
+        self.child_fo2 = Child.objects.using('fo2_db').create(
+            user_id=self.worker2.id,
+            first_name='Lucas',
+            last_name='Bautista',
+            date_of_birth=date(2022, 1, 5),
+            gender='Male',
+            address='Sta. Barbara District',
+        )
+        self.flag_fo1 = Flag.objects.using('fo1_db').create(
+            child=self.child_fo1,
+            flag_type='Illness',
+            note='Fever reported',
+        )
+        self.client.force_login(self.admin)
+
+    def test_superuser_sees_all_field_offices_on_dashboard_directory_search_report(self):
+        dash = self.client.get(reverse('dashboard'))
+        self.assertEqual(dash.status_code, 200)
+        self.assertContains(dash, 'System Administrator')
+        self.assertContains(dash, 'Users &amp; Offices')
+        self.assertContains(dash, 'Liam Navarro')
+        self.assertContains(dash, 'Sofia Ramos')
+        self.assertContains(dash, 'Lucas Bautista')
+
+        directory = self.client.get(reverse('child_record'))
+        self.assertEqual(directory.status_code, 200)
+        self.assertContains(directory, 'Liam Navarro')
+        self.assertContains(directory, 'Sofia Ramos')
+        self.assertContains(directory, 'Lucas Bautista')
+
+        search_res = self.client.get(reverse('search') + '?q=Sofia')
+        self.assertContains(search_res, 'Sofia Ramos')
+
+        rep = self.client.get(reverse('report'))
+        self.assertEqual(rep.status_code, 200)
+        self.assertContains(rep, 'Sofia Ramos')
+        self.assertContains(rep, 'Fever reported')
+
+    def test_superuser_scope_switcher_filters_by_field_office(self):
+        resp = self.client.post(reverse('set_admin_scope'), {
+            'scope': 'fo2',
+            'next': reverse('child_record'),
+        })
+        self.assertRedirects(resp, reverse('child_record'))
+
+        directory = self.client.get(reverse('child_record'))
+        self.assertContains(directory, 'Lucas Bautista')
+        self.assertNotContains(directory, 'Sofia Ramos')
+        self.assertNotContains(directory, 'Liam Navarro')
+
+    def test_superuser_crud_and_flags_across_databases(self):
+        # View and edit child in fo1_db
+        detail = self.client.get(reverse('view_child', args=[self.child_fo1.id]) + '?db=fo1_db')
+        self.assertEqual(detail.status_code, 200)
+        self.assertContains(detail, 'Sofia Ramos')
+        self.assertContains(detail, 'Elena Cruz')
+
+        edit = self.client.post(reverse('edit_child', args=[self.child_fo1.id]) + '?db=fo1_db', {
+            'db_alias': 'fo1_db',
+            'first_name': 'Sofia Marie',
+            'last_name': 'Ramos',
+            'date_of_birth': '2020-07-14',
+            'gender': 'Female',
+            'address': 'Ayala District',
+        })
+        self.assertEqual(edit.status_code, 302)
+        self.child_fo1.refresh_from_db(using='fo1_db')
+        self.assertEqual(self.child_fo1.first_name, 'Sofia Marie')
+
+        # Resolve flag in fo1_db via AJAX
+        resolve = self.client.post(
+            reverse('resolve_flag', args=[self.flag_fo1.id]) + '?db=fo1_db',
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(resolve.status_code, 200)
+        self.assertEqual(resolve.json()['status'], 'success')
+        self.flag_fo1.refresh_from_db(using='fo1_db')
+        self.assertTrue(self.flag_fo1.is_resolved)
+
+        # Enroll new child into fo2_db assigned to worker2
+        create = self.client.post(reverse('child_record'), {
+            'target_office': 'fo2',
+            'assigned_user_id': str(self.worker2.id),
+            'first_name': 'Mateo',
+            'last_name': 'Lim',
+            'date_of_birth': '2021-06-01',
+            'gender': 'Male',
+            'address': 'Zone 2, Sta. Barbara',
+        })
+        self.assertEqual(create.status_code, 302)
+        mateo = Child.objects.using('fo2_db').get(first_name='Mateo')
+        self.assertEqual(mateo.user_id, self.worker2.id)
+
+        # Delete child in fo2_db
+        delete = self.client.post(reverse('delete_child', args=[mateo.id]) + '?db=fo2_db', {'db_alias': 'fo2_db'})
+        self.assertEqual(delete.status_code, 302)
+        self.assertFalse(Child.objects.using('fo2_db').filter(id=mateo.id).exists())
+
+    def test_superuser_attendance_and_reports_across_databases(self):
+        today_str = timezone.localdate().strftime('%Y-%m-%d')
+        post = self.client.post(reverse('attendance'), {
+            'target_date': today_str,
+            f'status_default__{self.child_default.id}': 'Present',
+            f'status_fo1_db__{self.child_fo1.id}': 'Absent',
+            f'status_fo2_db__{self.child_fo2.id}': 'Present',
+        })
+        self.assertEqual(post.status_code, 302)
+        self.assertEqual(Attendance.objects.using('fo1_db').get(child=self.child_fo1).status, 'Absent')
+        self.assertEqual(Attendance.objects.using('fo2_db').get(child=self.child_fo2).status, 'Present')
+
+        now = timezone.localdate()
+        preview = self.client.get(reverse('attendance_monthly_preview') + f'?year={now.year}&month={now.month}')
+        self.assertEqual(preview.status_code, 200)
+        self.assertContains(preview, 'Ramos, Sofia')
+        self.assertContains(preview, 'Bautista, Lucas')
+
+        excel = self.client.get(reverse('export_attendance_excel') + f'?year={now.year}&month={now.month}')
+        self.assertEqual(excel.status_code, 200)
+        self.assertGreater(len(excel.content), 1000)
+
+        pdf = self.client.get(reverse('export_attendance_pdf') + f'?year={now.year}&month={now.month}')
+        self.assertEqual(pdf.status_code, 200)
+        self.assertGreater(len(pdf.content), 1000)
+
+    def test_admin_users_console_and_non_superuser_forbidden(self):
+        # Superuser can load /manage/users/ and create a new worker
+        res = self.client.get(reverse('admin_users'))
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, 'worker_fo1')
+
+        create_res = self.client.post(reverse('admin_users'), {
+            'action': 'create_user',
+            'first_name': 'Carla',
+            'last_name': 'Mendoza',
+            'username': 'carlam',
+            'email': 'carla@example.com',
+            'password': 'StrongPassword2026!',
+            'field_office': 'fo3',
+            'role': 'worker',
+            'is_active': 'on',
+        })
+        self.assertRedirects(create_res, reverse('admin_users'))
+        carla = User.objects.get(username='carlam')
+        self.assertTrue(carla.is_active)
+        self.assertEqual(carla.profile.field_office, 'fo3')
+
+        # Update worker1's field office to fo4 and disable them
+        self.client.post(reverse('admin_users'), {
+            'action': 'update_office',
+            'user_id': str(self.worker1.id),
+            'field_office': 'fo4',
+        })
+        self.worker1.profile.refresh_from_db()
+        self.assertEqual(self.worker1.profile.field_office, 'fo4')
+
+        self.client.post(reverse('admin_users'), {
+            'action': 'toggle_active',
+            'user_id': str(self.worker1.id),
+        })
+        self.worker1.refresh_from_db()
+        self.assertFalse(self.worker1.is_active)
+
+        # Non-superuser worker2 is forbidden from admin routes and still isolated to fo2
+        self.client.force_login(self.worker2)
+        self.assertEqual(self.client.get(reverse('admin_users')).status_code, 403)
+        self.assertEqual(self.client.post(reverse('set_admin_scope'), {'scope': 'all'}).status_code, 403)
+        worker_dir = self.client.get(reverse('child_record'))
+        self.assertContains(worker_dir, 'Lucas Bautista')
+        self.assertNotContains(worker_dir, 'Sofia Ramos')
+

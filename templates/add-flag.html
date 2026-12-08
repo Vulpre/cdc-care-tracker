@@ -35,9 +35,15 @@
         <label class="field-label">Select Child *</label>
         <select name="child" class="select" required>
           {% for child in children %}
-            <option value="{{ child.id }}" {% if selected_child_id and selected_child_id|slugify == child.id|slugify %}selected{% endif %}>
-              {{ child.first_name }} {{ child.last_name }} ({{ child.gender }}, {{ child.address|truncatechars:25 }})
-            </option>
+            {% if is_system_admin %}
+              <option value="{{ child.db_alias }}:{{ child.id }}" {% if selected_child_id == child.id|stringformat:"s" and not selected_db or selected_child_id == child.id|stringformat:"s" and selected_db == child.db_alias %}selected{% endif %}>
+                {{ child.first_name }} {{ child.last_name }} ({{ child.office_short }} · {{ child.gender }}, {{ child.address|truncatechars:25 }})
+              </option>
+            {% else %}
+              <option value="{{ child.id }}" {% if selected_child_id and selected_child_id|slugify == child.id|slugify %}selected{% endif %}>
+                {{ child.first_name }} {{ child.last_name }} ({{ child.gender }}, {{ child.address|truncatechars:25 }})
+              </option>
+            {% endif %}
           {% empty %}
             <option disabled>No children registered yet</option>
           {% endfor %}

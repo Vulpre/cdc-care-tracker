@@ -301,6 +301,12 @@ input, textarea, select, button{ font:inherit; }
       <div class="nav-group">Account</div>
       <a href="{% url 'profile' %}" class="nav-link {% if '/profile' in request.path %}active{% endif %}"><i class="fa-solid fa-circle-user" aria-hidden="true"></i> My profile</a>
       <a href="{% url 'password_reset' %}" class="nav-link {% if '/password-reset' in request.path %}active{% endif %}"><i class="fa-solid fa-key" aria-hidden="true"></i> Change password</a>
+
+      {% if is_system_admin %}
+        <div class="nav-group">Administration</div>
+        <a href="{% url 'admin_users' %}" class="nav-link {% if '/manage/users' in request.path %}active{% endif %}"><i class="fa-solid fa-users-gear" aria-hidden="true"></i> Users &amp; Offices</a>
+        <a href="{{ admin_portal_url }}" class="nav-link"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Django Admin</a>
+      {% endif %}
     </nav>
     <div class="sidebar-footer">
       {% if request.user.is_authenticated %}
@@ -308,7 +314,9 @@ input, textarea, select, button{ font:inherit; }
           <div class="sidebar-avatar" aria-hidden="true">{{ request.user.username|make_list|first|upper }}</div>
           <div style="min-width:0; flex:1;">
             <div class="sidebar-user-name">{{ request.user.get_full_name|default:request.user.username }}</div>
-            <div class="sidebar-user-role">Day care worker</div>
+            <div class="sidebar-user-role">
+              {% if request.user.is_superuser %}System Administrator{% elif request.user.is_staff %}Staff Admin{% else %}Day care worker{% endif %}
+            </div>
           </div>
         </div>
       {% endif %}
@@ -325,6 +333,9 @@ input, textarea, select, button{ font:inherit; }
       <span class="mobile-wordmark">{% block mobile_title %}CDC Care Tracker{% endblock %}</span>
       <div style="display:flex; align-items:center; gap:8px;">
         {% block mobile_topbar_right %}{% endblock %}
+        {% if is_system_admin %}
+          <a href="{% url 'admin_users' %}" class="topbar-icon" title="Users &amp; Offices" aria-label="Users and Offices"><i class="fa-solid fa-users-gear"></i></a>
+        {% endif %}
         <a href="{% url 'search' %}" class="topbar-icon" title="Search" aria-label="Search"><i class="fa-solid fa-magnifying-glass"></i></a>
         <a href="/logout/" class="topbar-icon danger" title="Log out" aria-label="Log out" onclick="return confirm('Log out of CDC Care Tracker?');"><i class="fa-solid fa-right-from-bracket"></i></a>
       </div>
@@ -333,7 +344,21 @@ input, textarea, select, button{ font:inherit; }
     <!-- DESKTOP TOPBAR -->
     <header class="desktop-topbar">
       <div class="desktop-topbar-title">{% block desktop_title %}Overview{% endblock %}</div>
-      <div>{% block desktop_topbar_actions %}{% endblock %}</div>
+      <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+        {% if is_system_admin %}
+          <form method="POST" action="{% url 'set_admin_scope' %}" class="no-loader" style="display:flex; align-items:center; gap:8px; margin:0;">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% if '/child/' in request.path %}{% url 'dashboard' %}{% else %}{{ request.get_full_path }}{% endif %}">
+            <span class="chip chip-ok" style="font-family:var(--font-mono);"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Admin</span>
+            <select name="scope" aria-label="Filter Field Office scope" class="select" onchange="this.form.submit()" style="min-height:38px; padding:6px 12px; width:auto; font-size:0.875rem; font-weight:600;">
+              {% for key, label in admin_office_choices %}
+                <option value="{{ key }}" {% if key == admin_office_scope %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </form>
+        {% endif %}
+        {% block desktop_topbar_actions %}{% endblock %}
+      </div>
     </header>
 
     <!-- SCROLLABLE CONTENT -->

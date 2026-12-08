@@ -98,7 +98,7 @@
 
   <div>
     {% for child in children %}
-      <a href="/child/{{ child.id }}/" class="child-search-card {% if child.has_active_flags %}flag{% endif %}">
+      <a href="/child/{{ child.id }}/{% if is_system_admin %}?db={{ child.db_alias }}{% endif %}" class="child-search-card {% if child.has_active_flags %}flag{% endif %}">
         <div style="display:flex; align-items:center; gap:14px; min-width:0;">
           <div class="child-avatar {% if child.has_active_flags %}flag{% endif %}">
             {{ child.first_name|make_list|first }}{{ child.last_name|make_list|first }}
@@ -113,6 +113,12 @@
               <span><i class="fa-solid fa-location-dot"></i> {{ child.address }}</span>
               <span>&bull;</span>
               <span><i class="fa-solid fa-cake-candles"></i> {{ child.date_of_birth|date:"M d, Y" }} ({{ child.age_display }})</span>
+              {% if is_system_admin %}
+                <span>&bull;</span>
+                <span style="font-weight:600; color:var(--accent-deep);">{{ child.office_short }}</span>
+                <span>&bull;</span>
+                <span>Worker: {{ child.worker_name }}</span>
+              {% endif %}
             </div>
           </div>
         </div>

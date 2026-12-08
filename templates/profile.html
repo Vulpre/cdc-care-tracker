@@ -162,6 +162,14 @@
   <div class="info-card">
     <div class="info-card-title"><i class="fa-solid fa-sliders"></i> Account Actions</div>
     <div class="action-list">
+      {% if is_system_admin %}
+        <a href="{% url 'admin_users' %}" class="btn btn-primary btn-full">
+          <i class="fa-solid fa-users-gear"></i> Manage Users &amp; Field Offices
+        </a>
+        <a href="{{ admin_portal_url }}" class="btn btn-outline btn-full">
+          <i class="fa-solid fa-shield-halved"></i> Open Django Admin Portal
+        </a>
+      {% endif %}
       <a href="{% url 'password_reset' %}" class="btn btn-outline btn-full">
         <i class="fa-solid fa-key"></i> Change / Reset Password
       </a>

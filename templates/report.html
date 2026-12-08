@@ -209,9 +209,12 @@ tr:hover td { background: rgba(28,79,64,0.02); }
               {{ flag.created_at|date:"M d, Y" }}
             </td>
             <td style="font-weight:700;">
-              <a href="/child/{{ flag.child.id }}/" style="color:var(--primary); text-decoration:none;">
+              <a href="/child/{{ flag.child.id }}/{% if is_system_admin %}?db={{ flag.db_alias }}{% endif %}" style="color:var(--primary); text-decoration:none;">
                 {{ flag.child.first_name }} {{ flag.child.last_name }}
               </a>
+              {% if is_system_admin %}
+                <div style="font-size:11px; color:var(--ink-soft); font-weight:500;">{{ flag.office_short }} · {{ flag.worker_name }}</div>
+              {% endif %}
             </td>
             <td>
               <span style="font-weight:600;">{{ flag.flag_type }}</span>
@@ -235,7 +238,7 @@ tr:hover td { background: rgba(28,79,64,0.02); }
                         data-flag-type="{{ flag.flag_type }}"
                         data-flag-date="{{ flag.created_at|date:'M d, Y' }}"
                         data-flag-note="{{ flag.note|default:'' }}"
-                        data-resolve-url="{% url 'resolve_flag' flag.id %}"
+                        data-resolve-url="{% url 'resolve_flag' flag.id %}{% if is_system_admin %}?db={{ flag.db_alias }}{% endif %}"
                         style="min-height:30px; padding:4px 10px; font-size:11px;">
                   Resolve
                 </button>
@@ -261,7 +264,7 @@ tr:hover td { background: rgba(28,79,64,0.02); }
     {% for flag in flags %}
       <div class="flag-item" data-status="{% if flag.is_resolved %}resolved{% else %}active{% endif %}" style="padding:14px; border:1px solid var(--line); border-left:4px solid {% if flag.is_resolved %}var(--ok-line){% else %}var(--alert){% endif %}; border-radius:10px; background:#fff;">
         <div style="display:flex; justify-content:space-between; align-items:start; margin-bottom:6px;">
-          <a href="/child/{{ flag.child.id }}/" style="font-weight:700; color:var(--primary); font-size:15px; text-decoration:none;">
+          <a href="/child/{{ flag.child.id }}/{% if is_system_admin %}?db={{ flag.db_alias }}{% endif %}" style="font-weight:700; color:var(--primary); font-size:15px; text-decoration:none;">
             {{ flag.child.first_name }} {{ flag.child.last_name }}
           </a>
           <span class="tag {% if flag.is_resolved %}tag-ok{% else %}tag-flag{% endif %}">
@@ -286,7 +289,7 @@ tr:hover td { background: rgba(28,79,64,0.02); }
                     data-flag-type="{{ flag.flag_type }}"
                     data-flag-date="{{ flag.created_at|date:'M d, Y' }}"
                     data-flag-note="{{ flag.note|default:'' }}"
-                    data-resolve-url="{% url 'resolve_flag' flag.id %}"
+                    data-resolve-url="{% url 'resolve_flag' flag.id %}{% if is_system_admin %}?db={{ flag.db_alias }}{% endif %}"
                     style="min-height:28px; padding:4px 12px; font-size:11px;">
               <i class="fa-solid fa-check"></i> Mark Resolved
             </button>

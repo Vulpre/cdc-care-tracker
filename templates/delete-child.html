@@ -28,8 +28,11 @@
     <span class="danger-note"><i class="fa-solid fa-circle-exclamation"></i> This will delete all attendance logs &amp; flag history.</span>
   </div>
   
-  <form method="POST" action="/child/{{ child.id }}/delete/">
+  <form method="POST" action="/child/{{ child.id }}/delete/{% if is_system_admin %}?db={{ db_alias }}{% endif %}">
     {% csrf_token %}
+    {% if is_system_admin %}
+      <input type="hidden" name="db_alias" value="{{ db_alias }}">
+    {% endif %}
     <button type="submit" class="btn btn-danger btn-full" style="margin-bottom:12px;" data-loading-text="Deleting..."><i class="fa-solid fa-trash"></i> Yes, Delete Record</button>
     <a href="/child-record/" class="btn btn-outline btn-full" style="border:none;">Cancel</a>
   </form>

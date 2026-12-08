@@ -351,16 +351,26 @@
           <span class="detail-label">Residential Address</span>
           <span class="detail-value"><i class="fa-solid fa-location-dot" style="color:var(--alert); margin-right:4px;"></i> {{ child.address }}</span>
         </div>
+        {% if is_system_admin %}
+        <div class="detail-item">
+          <span class="detail-label">Field Office</span>
+          <span class="detail-value"><i class="fa-solid fa-building" style="color:var(--primary); margin-right:4px;"></i> {{ child.office_label }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Assigned Worker</span>
+          <span class="detail-value"><i class="fa-solid fa-user-tie" style="color:var(--accent-deep); margin-right:4px;"></i> {{ child.worker_name }}</span>
+        </div>
+        {% endif %}
       </div>
       
       <div class="action-row">
-        <a href="/child/{{ child.id }}/edit/" class="btn btn-outline" style="flex:1;">
+        <a href="/child/{{ child.id }}/edit/{% if is_system_admin %}?db={{ db_alias }}{% endif %}" class="btn btn-outline" style="flex:1;">
           <i class="fa-solid fa-pen"></i> Edit Record
         </a>
-        <a href="/add-flag/?child={{ child.id }}" class="btn btn-outline" style="flex:1;">
+        <a href="/add-flag/?child={{ child.id }}{% if is_system_admin %}&db={{ db_alias }}{% endif %}" class="btn btn-outline" style="flex:1;">
           <i class="fa-solid fa-flag"></i> Add Flag
         </a>
-        <a href="/child/{{ child.id }}/delete/" class="btn btn-danger" style="flex:1;">
+        <a href="/child/{{ child.id }}/delete/{% if is_system_admin %}?db={{ db_alias }}{% endif %}" class="btn btn-danger" style="flex:1;">
           <i class="fa-solid fa-trash"></i> Delete
         </a>
       </div>
@@ -384,7 +394,7 @@
                   data-flag-type="{{ flag.flag_type }}"
                   data-flag-date="{{ flag.created_at|date:'M d, Y' }}"
                   data-flag-note="{{ flag.note|default:'' }}"
-                  data-resolve-url="{% url 'resolve_flag' flag.id %}"
+                  data-resolve-url="{% url 'resolve_flag' flag.id %}{% if is_system_admin %}?db={{ db_alias }}{% endif %}"
                   style="min-height:36px; padding:8px 12px; font-size:12px;">
             <i class="fa-solid fa-check"></i> Mark as Resolved
           </button>

@@ -133,7 +133,7 @@ a.row:hover .row-name{ color:var(--primary); text-decoration:underline; }
     <strong>{{ recent_flags.0.child.first_name }} {{ recent_flags.0.child.last_name }}</strong>
     · {{ recent_flags.0.flag_type }}{% if unresolved_flags > 1 %} · and {{ unresolved_flags|add:"-1" }} more{% endif %}
   </p>
-  <a href="/child/{{ recent_flags.0.child.id }}/" class="btn btn-outline">Review</a>
+  <a href="/child/{{ recent_flags.0.child.id }}/{% if is_system_admin %}?db={{ recent_flags.0.db_alias }}{% endif %}" class="btn btn-outline">Review</a>
   <button type="button" class="icon-btn" aria-label="Dismiss" onclick="document.getElementById('attention').hidden = true">
     <i class="fa-solid fa-xmark" aria-hidden="true"></i>
   </button>
@@ -212,7 +212,46 @@ a.row:hover .row-name{ color:var(--primary); text-decoration:underline; }
   <a href="/child-record/" class="btn btn-outline"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Enroll a child</a>
   <a href="/add-flag/" class="btn btn-outline"><i class="fa-solid fa-flag" aria-hidden="true"></i> Add a flag</a>
   <a href="/report/" class="btn btn-outline"><i class="fa-solid fa-file-export" aria-hidden="true"></i> Monthly report</a>
+  {% if is_system_admin %}
+    <a href="{% url 'admin_users' %}" class="btn btn-dark"><i class="fa-solid fa-users-gear" aria-hidden="true"></i> Manage Users &amp; Offices</a>
+  {% endif %}
 </div>
+
+{% if is_system_admin and admin_stats %}
+<section class="card reveal" style="--i:6; margin-bottom:var(--s5); border-left:4px solid var(--accent);" aria-labelledby="sys-overview-title">
+  <div class="panel-head">
+    <div>
+      <p class="eyebrow">System-Wide Administration</p>
+      <h2 class="section-title" id="sys-overview-title">Users &amp; Field Offices Overview</h2>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <span class="chip chip-ok">{{ admin_stats.active_users }} / {{ admin_stats.total_users }} Active Users</span>
+      {% if admin_stats.pending_verifications %}
+        <span class="chip chip-warn">{{ admin_stats.pending_verifications }} Pending OTP</span>
+      {% endif %}
+      <a href="{% url 'admin_users' %}" class="view-all">Open Admin Console →</a>
+    </div>
+  </div>
+  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px;">
+    {% for off in admin_stats.office_breakdown %}
+      <form method="POST" action="{% url 'set_admin_scope' %}" class="no-loader" style="margin:0;">
+        {% csrf_token %}
+        <input type="hidden" name="scope" value="{{ off.scope_key }}">
+        <input type="hidden" name="next" value="{% url 'dashboard' %}">
+        <button type="submit" style="width:100%; text-align:left; cursor:pointer; padding:12px 14px; border-radius:12px; border:1px solid {% if admin_office_scope == off.scope_key %}var(--primary){% else %}var(--line){% endif %}; background:{% if admin_office_scope == off.scope_key %}var(--ok-bg){% else %}var(--app-bg){% endif %}; transition:border-color .15s;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <strong style="font-size:13px; color:var(--primary-ink);">{{ off.short_label }}</strong>
+            {% if off.active_flags %}
+              <span class="chip chip-danger" style="padding:3px 8px;">{{ off.active_flags }} flag{{ off.active_flags|pluralize }}</span>
+            {% endif %}
+          </div>
+          <div style="font-size:12px; color:var(--ink-soft); margin-top:4px;">{{ off.children_count }} enrolled child{{ off.children_count|pluralize:"ren" }}</div>
+        </button>
+      </form>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 
 <div class="two-col">
   <section class="card reveal" style="--i:7" aria-labelledby="trend-title">
@@ -237,11 +276,11 @@ a.row:hover .row-name{ color:var(--primary); text-decoration:underline; }
       <ul class="list">
         {% for flag in recent_flags %}
         <li>
-          <a href="/child/{{ flag.child.id }}/" class="row">
+          <a href="/child/{{ flag.child.id }}/{% if is_system_admin %}?db={{ flag.db_alias }}{% endif %}" class="row">
             <span class="initials" aria-hidden="true">{{ flag.child.first_name|make_list|first }}{{ flag.child.last_name|make_list|first }}</span>
             <span class="row-main">
               <span class="row-name" style="display:block">{{ flag.child.first_name }} {{ flag.child.last_name }}</span>
-              <span class="row-meta" style="display:block">{{ flag.created_at|date:"M j" }}</span>
+              <span class="row-meta" style="display:block">{{ flag.created_at|date:"M j" }}{% if is_system_admin %} · {{ flag.office_short }}{% endif %}</span>
             </span>
             <span class="chip chip-danger">{{ flag.flag_type }}</span>
           </a>
@@ -269,7 +308,7 @@ a.row:hover .row-name{ color:var(--primary); text-decoration:underline; }
         <li class="row">
           <span class="row-main">
             <span class="row-name" style="display:block">{{ att.child.first_name }} {{ att.child.last_name }}</span>
-            <span class="row-meta" style="display:block">{{ att.date|date:"M j, Y" }}</span>
+            <span class="row-meta" style="display:block">{{ att.date|date:"M j, Y" }}{% if is_system_admin %} · {{ att.office_short }}{% endif %}</span>
           </span>
           <span class="chip {% if att.status == 'Present' %}chip-ok{% else %}chip-warn{% endif %}">{{ att.status }}</span>
         </li>
@@ -292,11 +331,11 @@ a.row:hover .row-name{ color:var(--primary); text-decoration:underline; }
       <ul class="list">
         {% for child in children %}
         <li>
-          <a href="/child/{{ child.id }}/" class="row">
+          <a href="/child/{{ child.id }}/{% if is_system_admin %}?db={{ child.db_alias }}{% endif %}" class="row">
             <span class="initials" aria-hidden="true">{{ child.first_name|make_list|first }}{{ child.last_name|make_list|first }}</span>
             <span class="row-main">
               <span class="row-name" style="display:block">{{ child.first_name }} {{ child.last_name }}</span>
-              <span class="row-meta" style="display:block">{{ child.gender }} · {{ child.address|truncatechars:32 }}</span>
+              <span class="row-meta" style="display:block">{{ child.gender }} · {{ child.address|truncatechars:32 }}{% if is_system_admin %} · {{ child.office_short }}{% endif %}</span>
             </span>
             {% if child.has_active_flags %}
               <span class="chip chip-danger">Flagged</span>

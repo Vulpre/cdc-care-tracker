@@ -188,3 +188,67 @@ class MyModelForm(forms.ModelForm):
         model = MyModel
         fields = '__all__'
 
+
+class AdminCreateUserForm(forms.Form):
+    ROLE_CHOICES = [
+        ('worker', 'Day Care Worker'),
+        ('staff', 'Staff Admin'),
+        ('superuser', 'System Superuser'),
+    ]
+
+    field_office = forms.ChoiceField(choices=FIELD_OFFICE_CHOICES, required=True)
+    role = forms.ChoiceField(choices=ROLE_CHOICES, required=True, initial='worker')
+    first_name = forms.CharField(max_length=50, required=True)
+    last_name = forms.CharField(max_length=50, required=True)
+    username = forms.CharField(max_length=150, required=True)
+    email = forms.EmailField(required=True)
+    password = forms.CharField(required=True, widget=forms.PasswordInput)
+    is_active = forms.BooleanField(required=False, initial=True)
+
+    def clean_username(self):
+        username = self.cleaned_data.get('username', '').strip()
+        if not re.match(r'^[\w.@+-]+$', username):
+            raise ValidationError('Username can only contain letters, numbers, and @/./+/-/_ characters.')
+        if len(username) < 3:
+            raise ValidationError('Username must be at least 3 characters long.')
+        if User.objects.filter(username__iexact=username).exists():
+            raise ValidationError('This username is already taken.')
+        return username
+
+    def clean_email(self):
+        email = self.cleaned_data.get('email', '').strip().lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise ValidationError('An account with this email already exists.')
+        return email
+
+    def clean_password(self):
+        password = self.cleaned_data.get('password', '')
+        user = User(
+            username=self.cleaned_data.get('username', ''),
+            email=self.cleaned_data.get('email', ''),
+        )
+        validate_password(password, user=user)
+        return password
+
+    def save(self):
+        from MyNewApp.models import UserProfile
+
+        data = self.cleaned_data
+        role = data['role']
+        user = User.objects.create_user(
+            username=data['username'],
+            email=data['email'],
+            password=data['password'],
+            first_name=data['first_name'].strip(),
+            last_name=data['last_name'].strip(),
+            is_staff=(role in ('staff', 'superuser')),
+            is_superuser=(role == 'superuser'),
+            is_active=bool(data.get('is_active', True)),
+        )
+        UserProfile.objects.create(
+            user=user,
+            field_office=data['field_office'],
+        )
+        return user
+
+

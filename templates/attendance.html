@@ -210,8 +210,8 @@
 
     <div style="margin-bottom:24px;">
       {% for item in child_statuses %}
-        {% with child=item.child status=item.status %}
-          <div class="child-att-row {% if status == 'Absent' %}row-absent{% endif %}" id="row_{{ child.id }}">
+        {% with child=item.child status=item.status rk=item.row_key %}
+          <div class="child-att-row {% if status == 'Absent' %}row-absent{% endif %}" id="row_{{ rk }}">
             <div style="display:flex; align-items:center; gap:12px;">
               <div style="width:38px; height:38px; border-radius:50%; background:rgba(28,79,64,0.08); color:var(--primary); font-weight:700; font-size:13px; display:flex; align-items:center; justify-content:center;">
                 {{ child.first_name|make_list|first }}{{ child.last_name|make_list|first }}
@@ -221,29 +221,29 @@
                   {{ child.first_name }} {{ child.last_name }}
                 </div>
                 <div style="font-size:12px; color:var(--ink-soft);">
-                  {{ child.gender }} &bull; {{ child.address|truncatechars:35 }}
+                  {{ child.gender }} &bull; {{ child.address|truncatechars:35 }}{% if is_system_admin %} &bull; <strong>{{ child.office_short }}</strong>{% endif %}
                 </div>
               </div>
             </div>
 
             <div class="radio-seg">
-              <label class="seg-btn {% if status == 'Present' %}active-present{% endif %}" id="lbl_pres_{{ child.id }}">
+              <label class="seg-btn {% if status == 'Present' %}active-present{% endif %}" id="lbl_pres_{{ rk }}">
                 <input
                   type="radio"
-                  name="status_{{ child.id }}"
+                  name="status_{{ rk }}"
                   value="Present"
                   {% if status == 'Present' %}checked{% endif %}
-                  onchange="updateRow('{{ child.id }}', 'Present')"
+                  onchange="updateRow('{{ rk }}', 'Present')"
                 >
                 <i class="fa-solid fa-check"></i> Present
               </label>
-              <label class="seg-btn {% if status == 'Absent' %}active-absent{% endif %}" id="lbl_abs_{{ child.id }}">
+              <label class="seg-btn {% if status == 'Absent' %}active-absent{% endif %}" id="lbl_abs_{{ rk }}">
                 <input
                   type="radio"
-                  name="status_{{ child.id }}"
+                  name="status_{{ rk }}"
                   value="Absent"
                   {% if status == 'Absent' %}checked{% endif %}
-                  onchange="updateRow('{{ child.id }}', 'Absent')"
+                  onchange="updateRow('{{ rk }}', 'Absent')"
                 >
                 <i class="fa-solid fa-xmark"></i> Absent
               </label>

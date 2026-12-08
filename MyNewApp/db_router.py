@@ -74,12 +74,56 @@ class FieldOfficeMiddleware:
     def __call__(self, request):
         alias = 'default'
         if getattr(request, 'user', None) and request.user.is_authenticated:
-            try:
-                alias = request.user.profile.db_alias
-            except Exception:
-                alias = 'default'
+            if request.user.is_superuser:
+                scope = 'all'
+                if hasattr(request, 'session'):
+                    scope = request.session.get('admin_office_scope', 'all')
+                alias = scope_to_db_alias(scope) or 'default'
+            else:
+                try:
+                    alias = request.user.profile.db_alias
+                except Exception:
+                    alias = 'default'
         set_db_alias(alias)
         try:
             return self.get_response(request)
         finally:
             set_db_alias('default')
+
+
+def get_office_definitions():
+    """Returns ordered [(scope_key, db_alias, label, short_label), ...] lazily."""
+    from MyNewApp.models import FIELD_OFFICE_CHOICES, FIELD_OFFICE_DB_MAP
+
+    defs = []
+    for key, label in FIELD_OFFICE_CHOICES:
+        db_alias = FIELD_OFFICE_DB_MAP.get(key)
+        if db_alias:
+            short = f"{key.upper()} · {label.split('—')[-1].replace('District', '').strip()}"
+            defs.append((key, db_alias, label, short))
+    defs.append(('default', 'default', 'General / Default Office', 'Default'))
+    return defs
+
+
+def scope_to_db_alias(scope: str):
+    """Maps a scope key ('fo1'..'fo7', 'default') or db_alias to its db alias, or None for 'all'."""
+    if not scope or scope == 'all':
+        return None
+    from MyNewApp.models import FIELD_OFFICE_DB_MAP
+    if scope == 'default':
+        return 'default'
+    if scope in FIELD_OFFICE_DB_MAP:
+        return FIELD_OFFICE_DB_MAP[scope]
+    if scope in FIELD_OFFICE_DB_MAP.values():
+        return scope
+    return None
+
+
+def get_configured_office_dbs():
+    """Returns all configured office DB aliases in display order."""
+    from django.conf import settings
+    return [
+        db_alias
+        for _, db_alias, _, _ in get_office_definitions()
+        if db_alias in settings.DATABASES
+    ]

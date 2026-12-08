@@ -1,0 +1,325 @@
+{% extends 'base.html' %}
+
+{% block title %}Users &amp; Field Offices - CDC Care Tracker{% endblock %}
+{% block desktop_title %}<i class="fa-solid fa-users-gear"></i> System Admin &mdash; Users &amp; Field Offices{% endblock %}
+{% block mobile_title %}Users &amp; Offices{% endblock %}
+{% block desktop_topbar_actions %}
+  <a href="{{ admin_portal_url }}" class="btn btn-outline" style="min-height:38px; padding:8px 14px; font-size:0.875rem;">
+    <i class="fa-solid fa-shield-halved"></i> Django Admin
+  </a>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.admin-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 24px;
+  align-items: start;
+}
+.office-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.office-card {
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.office-card.is-focused {
+  border-color: var(--primary);
+  background: var(--ok-bg);
+}
+.tbl-wrap { overflow-x: auto; }
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 720px;
+}
+.admin-table th {
+  text-align: left;
+  padding: 12px 12px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--ink-soft);
+  border-bottom: 2px solid var(--line);
+}
+.admin-table td {
+  padding: 12px 12px;
+  font-size: 13.5px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.admin-table tr:last-child td { border-bottom: none; }
+.inline-select {
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 12.5px;
+  background: #fff;
+  color: var(--ink);
+  max-width: 190px;
+}
+.mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--line-strong);
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+}
+.mini-btn:hover { border-color: var(--primary); color: var(--primary); }
+.mini-btn.danger { border-color: #E5BDB3; color: var(--alert); }
+.mini-btn.danger:hover { background: var(--alert); color: #fff; border-color: var(--alert); }
+.mini-btn.ok { background: var(--ok-bg); border-color: #8FA89A; color: var(--ok-ink); }
+.sticky-box { position: sticky; top: 20px; }
+@media (max-width: 1120px) {
+  .admin-grid { grid-template-columns: 1fr; }
+  .sticky-box { position: static; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- FIELD OFFICES OVERVIEW -->
+<div style="margin-bottom: 10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+  <span class="eyebrow">Field Offices &amp; Database Scopes</span>
+  {% if admin_office_scope != 'all' %}
+    <form method="POST" action="{% url 'set_admin_scope' %}" class="no-loader" style="margin:0;">
+      {% csrf_token %}
+      <input type="hidden" name="scope" value="all">
+      <input type="hidden" name="next" value="{% url 'admin_users' %}">
+      <button type="submit" class="mini-btn ok"><i class="fa-solid fa-layer-group"></i> Show All Offices</button>
+    </form>
+  {% endif %}
+</div>
+
+<div class="office-grid">
+  {% for off in office_rows %}
+    <div class="office-card {% if admin_office_scope == off.scope_key %}is-focused{% endif %}">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <strong style="font-size:14px; color:var(--primary-ink);">{{ off.short_label }}</strong>
+        {% if off.active_flags %}
+          <span class="chip chip-danger">{{ off.active_flags }} flag{{ off.active_flags|pluralize }}</span>
+        {% endif %}
+      </div>
+      <div style="font-size:12px; color:var(--ink-soft);">
+        {{ off.children_count }} child{{ off.children_count|pluralize:"ren" }} &bull; {{ off.workers_count }} user{{ off.workers_count|pluralize }}
+      </div>
+      <form method="POST" action="{% url 'set_admin_scope' %}" class="no-loader" style="margin:0; margin-top:auto;">
+        {% csrf_token %}
+        <input type="hidden" name="scope" value="{{ off.scope_key }}">
+        <input type="hidden" name="next" value="{% url 'dashboard' %}">
+        <button type="submit" class="mini-btn" style="width:100%; justify-content:center;">
+          <i class="fa-solid fa-arrow-up-right-from-square"></i> Focus Office
+        </button>
+      </form>
+    </div>
+  {% endfor %}
+</div>
+
+<div class="admin-grid">
+  <!-- LEFT: USER ACCOUNTS TABLE -->
+  <section class="card" aria-labelledby="users-heading">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+      <div>
+        <p class="eyebrow">System Accounts</p>
+        <h2 class="section-title" id="users-heading">All Users ({{ user_rows|length }})</h2>
+      </div>
+      <span class="chip chip-ok"><i class="fa-solid fa-shield-halved"></i> Signed in as {{ request.user.username }}</span>
+    </div>
+
+    <div class="tbl-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Account</th>
+            <th>Role</th>
+            <th>Field Office</th>
+            <th>Children</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in user_rows %}
+            {% with u=row.user %}
+            <tr>
+              <td>
+                <div style="font-weight:700; color:var(--ink);">
+                  {{ u.get_full_name|default:u.username }}
+                  {% if u.id == request.user.id %}<span class="chip chip-ok" style="margin-left:4px;">You</span>{% endif %}
+                </div>
+                <div style="font-size:12px; color:var(--ink-soft); font-family:var(--font-mono);">@{{ u.username }}</div>
+                <div style="font-size:12px; color:var(--ink-soft);">{{ u.email|default:"No email" }}</div>
+              </td>
+
+              <td>
+                <form method="POST" action="{% url 'admin_users' %}" class="no-loader" style="margin:0;">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="set_role">
+                  <input type="hidden" name="user_id" value="{{ u.id }}">
+                  <select name="role" class="inline-select" onchange="this.form.submit()" aria-label="Role for {{ u.username }}" {% if u.id == request.user.id %}disabled{% endif %}>
+                    <option value="worker" {% if row.role_key == 'worker' %}selected{% endif %}>Day Care Worker</option>
+                    <option value="staff" {% if row.role_key == 'staff' %}selected{% endif %}>Staff Admin</option>
+                    <option value="superuser" {% if row.role_key == 'superuser' %}selected{% endif %}>System Superuser</option>
+                  </select>
+                </form>
+              </td>
+
+              <td>
+                <form method="POST" action="{% url 'admin_users' %}" class="no-loader" style="margin:0;">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="update_office">
+                  <input type="hidden" name="user_id" value="{{ u.id }}">
+                  <select name="field_office" class="inline-select" onchange="this.form.submit()" aria-label="Field Office for {{ u.username }}">
+                    {% if not row.fo_code %}
+                      <option value="" selected>Unassigned (Default)</option>
+                    {% endif %}
+                    {% for key, label in field_office_choices %}
+                      <option value="{{ key }}" {% if row.fo_code == key %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                </form>
+              </td>
+
+              <td style="font-weight:700; font-family:var(--font-mono);">{{ row.children_count }}</td>
+
+              <td>
+                {% if u.is_active %}
+                  <span class="chip chip-ok">Active</span>
+                {% elif row.is_pending_otp %}
+                  <span class="chip chip-warn">Pending OTP</span>
+                {% else %}
+                  <span class="chip chip-danger">Disabled</span>
+                {% endif %}
+              </td>
+
+              <td>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  {% if row.is_pending_otp %}
+                    <form method="POST" action="{% url 'admin_users' %}" class="no-loader" style="margin:0;">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="verify_user">
+                      <input type="hidden" name="user_id" value="{{ u.id }}">
+                      <button type="submit" class="mini-btn ok"><i class="fa-solid fa-check"></i> Verify</button>
+                    </form>
+                  {% endif %}
+
+                  {% if u.id != request.user.id %}
+                    <form method="POST" action="{% url 'admin_users' %}" class="no-loader" style="margin:0;">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="toggle_active">
+                      <input type="hidden" name="user_id" value="{{ u.id }}">
+                      <button type="submit" class="mini-btn">
+                        {% if u.is_active %}<i class="fa-solid fa-ban"></i> Disable{% else %}<i class="fa-solid fa-user-check"></i> Enable{% endif %}
+                      </button>
+                    </form>
+
+                    {% if not u.is_superuser %}
+                      <form method="POST" action="{% url 'admin_users' %}" class="no-loader" style="margin:0;" onsubmit="return confirm('Delete account {{ u.username }}?');">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="delete_user">
+                        <input type="hidden" name="user_id" value="{{ u.id }}">
+                        <button type="submit" class="mini-btn danger" title="Delete account"><i class="fa-solid fa-trash"></i></button>
+                      </form>
+                    {% endif %}
+                  {% else %}
+                    <span style="font-size:12px; color:var(--ink-soft);">Current admin</span>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+            {% endwith %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- RIGHT: CREATE ACCOUNT FORM -->
+  <aside class="card sticky-box" aria-labelledby="create-user-heading">
+    <p class="eyebrow">Provision Account</p>
+    <h2 class="section-title" id="create-user-heading" style="margin-bottom:16px;">Create New User</h2>
+
+    <form method="POST" action="{% url 'admin_users' %}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="create_user">
+
+      {% if create_form.errors %}
+        <div class="flash" style="margin-bottom:16px;">
+          <div>
+            <strong>Please check the form:</strong>
+            {{ create_form.errors }}
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="grid-2col" style="gap:10px; margin-bottom:0;">
+        <div class="field-group">
+          <label class="field-label">First Name *</label>
+          <input type="text" name="first_name" class="input" value="{{ create_form.first_name.value|default:'' }}" required>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Last Name *</label>
+          <input type="text" name="last_name" class="input" value="{{ create_form.last_name.value|default:'' }}" required>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Username *</label>
+        <input type="text" name="username" class="input" value="{{ create_form.username.value|default:'' }}" required>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Email *</label>
+        <input type="email" name="email" class="input" value="{{ create_form.email.value|default:'' }}" required>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Password *</label>
+        <input type="password" name="password" class="input" required>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Field Office *</label>
+        <select name="field_office" class="select" required>
+          {% for key, label in field_office_choices %}
+            <option value="{{ key }}" {% if create_form.field_office.value == key %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Role *</label>
+        <select name="role" class="select" required>
+          <option value="worker" {% if create_form.role.value == 'worker' %}selected{% endif %}>Day Care Worker</option>
+          <option value="staff" {% if create_form.role.value == 'staff' %}selected{% endif %}>Staff Admin</option>
+          <option value="superuser" {% if create_form.role.value == 'superuser' %}selected{% endif %}>System Superuser</option>
+        </select>
+      </div>
+
+      <label style="display:flex; align-items:center; gap:8px; font-size:13.5px; margin-bottom:16px; cursor:pointer;">
+        <input type="checkbox" name="is_active" checked>
+        Activate immediately (skip email OTP)
+      </label>
+
+      <button type="submit" class="btn btn-primary btn-full">
+        <i class="fa-solid fa-user-plus"></i> Create Account
+      </button>
+    </form>
+  </aside>
+</div>
+{% endblock %}

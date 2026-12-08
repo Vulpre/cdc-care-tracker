@@ -50,8 +50,9 @@ class UserProfileAdmin(admin.ModelAdmin):
 
 @admin.register(Child)
 class ChildAdmin(admin.ModelAdmin):
-    list_display = ('first_name', 'last_name', 'date_of_birth', 'gender')
-    search_fields = ('first_name', 'last_name')
+    list_display = ('first_name', 'last_name', 'date_of_birth', 'gender', 'barangay', 'nutritional_status', 'user_id')
+    search_fields = ('first_name', 'last_name', 'barangay', 'address')
+    list_filter = ('gender', 'nutritional_status')
 
 @admin.register(AboutMe)
 class AboutMeAdmin(admin.ModelAdmin):

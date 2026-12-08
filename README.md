@@ -12,7 +12,8 @@ A Django web application for managing Child Development Center (CDC) records —
 |---|---|
 | 🌐 **Landing Page** | Public landing page at `/` with auth portal at `/login/` |
 | 🔐 **Auth & Email OTP** | Registration with Field Office selection, 6-digit email OTP verification (`/verify-email/`), login, logout, and SMTP password reset |
-| 🏢 **Field Office & User Isolation** | Routes `Child`, `Attendance`, and `Flag` data across 7 Field Office databases (`fo1_db`–`fo7_db`) via `FieldOfficeRouter` + `FieldOfficeMiddleware`, plus per-user `user_id` scoping |
+| 🏢 **Field Office & User Isolation** | Routes `Child`, `Attendance`, and `Flag` data across 7 Field Office databases (`fo1_db`–`fo7_db`) via `FieldOfficeRouter` + `FieldOfficeMiddleware`, with per-user `user_id` scoping for workers |
+| 🛡️ **System Admin Console** | Superuser accounts oversee all 7 Field Offices + `default` via a top-bar scope switcher, manage users/roles/office assignments at `/manage/users/`, and access Django Admin at `/manage-portal/` |
 | 👶 **Child Records & Age Tracking** | Full CRUD with barangay, weight/height, live age calculation, and DOB validation |
 | 🤖 **WHO Nutrition ML Prediction** | Random Forest model (`MyNewApp/ml/`) predicts nutritional status (`Normal`, `Underweight`, `Severely Underweight`, `Overweight`) and auto-flags at-risk children |
 | 📋 **Attendance & Dashboard** | Daily attendance tracking (Present/Absent) with date navigation and a 7-day attendance analytics chart |
@@ -30,9 +31,10 @@ DJangoIT3A/
 ├── .gitignore
 ├── MyNewApp/                     # Main Django app
 │   ├── models.py                 # UserProfile, EmailVerification, Child, Attendance, Flag, AboutMe
-│   ├── views.py                  # Landing, auth/OTP, dashboard, CRUD, search, reports
+│   ├── views.py                  # Landing, auth/OTP, dashboard, CRUD, search, reports, admin console
 │   ├── urls.py                   # URL routing
-│   ├── forms.py                  # RegistrationForm, ChildForm
+│   ├── forms.py                  # RegistrationForm, ChildForm, AdminCreateUserForm
+│   ├── context_processors.py     # System admin scope & portal URL context
 │   ├── db_router.py              # FieldOfficeRouter & FieldOfficeMiddleware
 │   ├── otp.py                    # 6-digit email verification code helpers
 │   ├── reports.py                # Excel & PDF report generation
@@ -55,6 +57,7 @@ DJangoIT3A/
     ├── auth_base.html
     ├── base.html
     ├── dashboard.html
+    ├── admin-users.html
     ├── attendance.html
     ├── child-record.html
     ├── verify-email.html
@@ -136,10 +139,11 @@ python manage.py migrate --database=fo6_db
 python manage.py migrate --database=fo7_db
 ```
 
-### 6. Create a superuser (admin)
+### 6. Create a superuser (system admin)
 ```bash
 python manage.py createsuperuser
 ```
+Signing in at `/login/` with a superuser account unlocks system-wide access across all Field Offices, the Field Office scope switcher, and the in-app **Users & Offices** console (`/manage/users/`).
 
 ### 7. Run the development server
 ```bash
@@ -148,7 +152,8 @@ python manage.py runserver
 Then open:
 - Landing page: [http://127.0.0.1:8000/](http://127.0.0.1:8000/)
 - Login page: [http://127.0.0.1:8000/login/](http://127.0.0.1:8000/login/)
-- Admin panel: [http://127.0.0.1:8000/manage-portal/](http://127.0.0.1:8000/manage-portal/) *(or your configured `ADMIN_URL`)*
+- In-app Admin Console (superuser): [http://127.0.0.1:8000/manage/users/](http://127.0.0.1:8000/manage/users/)
+- Django Admin panel: [http://127.0.0.1:8000/manage-portal/](http://127.0.0.1:8000/manage-portal/) *(or your configured `ADMIN_URL`)*
 
 ### 8. Run tests
 ```bash
