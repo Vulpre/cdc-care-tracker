@@ -12,7 +12,7 @@ from django.utils import timezone
 from django.db.models import Q
 from MyNewApp.models import Child, AboutMe, Attendance, Flag, EmailVerification
 from MyNewApp.forms import ChildForm, RegistrationForm
-from MyNewApp import otp
+from MyNewApp import otp, approval
 from MyNewApp.db_router import set_db_alias
 from MyNewApp.reports import (
     get_monthly_attendance_data,
@@ -82,6 +82,9 @@ def index(request):
                     otp.send_code(matched_user)
                 request.session[VERIFY_SESSION_KEY] = matched_user.pk
                 return redirect('verify_email')
+            elif approval.is_awaiting_approval(matched_user) and matched_user.check_password(password):
+                # Only after the right password, so this doesn't reveal which accounts exist.
+                error = "Your account is waiting for an administrator's approval. We'll email you once it's approved."
             else:
                 error = 'Incorrect username or password. Please try again.'
 
@@ -139,9 +142,9 @@ def verify_email(request):
             result = otp.check_code(user, code)
             if result == otp.OK:
                 request.session.pop(VERIFY_SESSION_KEY, None)
-                login(request, user, backend='django.contrib.auth.backends.ModelBackend')
-                messages.success(request, f"Welcome to CDC Care Tracker, {user.first_name}! Your email is verified and your account is ready.")
-                return redirect('dashboard')
+                approval.notify_admins(request, user)
+                request.session[PENDING_SESSION_KEY] = user.first_name or user.username
+                return redirect('account_pending')
             error = {
                 otp.WRONG:    "That code isn't right. Check the email and try again.",
                 otp.EXPIRED:  'That code has expired. Send a new code below.',
@@ -155,6 +158,17 @@ def verify_email(request):
         'resend_in': otp.seconds_until_resend(user),
         'ttl_minutes': int(otp.CODE_TTL.total_seconds() // 60),
     })
+
+
+PENDING_SESSION_KEY = 'pending_approval_name'
+
+
+def account_pending(request):
+    """Shown once after the email is verified: the account now needs an admin's approval."""
+    name = request.session.pop(PENDING_SESSION_KEY, None)
+    if name is None:
+        return redirect('index')
+    return render(request, 'account-pending.html', {'name': name})
 
 
 def resend_verification(request):

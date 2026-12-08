@@ -2,7 +2,9 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import User
 # pyrefly: ignore [missing-import]
-from MyNewApp.models import Child, AboutMe, MyModel, TestModel, Attendance, Flag, UserProfile
+from MyNewApp.models import Child, AboutMe, MyModel, TestModel, Attendance, Flag, UserProfile, EmailVerification
+from MyNewApp import approval
+from django.contrib import messages
 
 
 # ── UserProfile inline — shown inside the User edit page ─────
@@ -20,6 +22,32 @@ class UserAdmin(BaseUserAdmin):
     list_display  = ('username', 'email', 'first_name', 'last_name', 'get_field_office', 'is_staff', 'is_active')
     list_filter   = ('is_staff', 'is_superuser', 'is_active', 'profile__field_office')
     search_fields = ('username', 'email', 'first_name', 'last_name', 'profile__field_office')
+    actions = ['approve_accounts']
+
+    @admin.action(description='Approve selected accounts')
+    def approve_accounts(self, request, queryset):
+        approved = skipped = 0
+        for user in queryset.filter(is_active=False):
+            if EmailVerification.objects.filter(user=user).exists():
+                skipped += 1  # hasn't verified their email yet
+                continue
+            user.is_active = True
+            user.save(update_fields=['is_active'])
+            approval.notify_approved(request, user)
+            approved += 1
+        if approved:
+            self.message_user(request, f'Approved {approved} account(s). Each person was emailed.', messages.SUCCESS)
+        if skipped:
+            self.message_user(request, f"Skipped {skipped} account(s) that haven't verified their email yet.", messages.WARNING)
+        if not approved and not skipped:
+            self.message_user(request, 'No accounts waiting for approval were selected.', messages.INFO)
+
+    def save_model(self, request, obj, form, change):
+        # Ticking "Active" on a user who was waiting for approval counts as approving them.
+        was_waiting = change and approval.is_awaiting_approval(User.objects.get(pk=obj.pk))
+        super().save_model(request, obj, form, change)
+        if was_waiting and obj.is_active:
+            approval.notify_approved(request, obj)
 
     @admin.display(description='Field Office')
     def get_field_office(self, obj):

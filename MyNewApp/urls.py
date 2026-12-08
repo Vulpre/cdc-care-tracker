@@ -13,6 +13,7 @@ urlpatterns = [
     path('verify-email/', views.verify_email, name='verify_email'),
     path('verify-email/resend/', views.resend_verification, name='resend_verification'),
     path('verify-email/cancel/', views.cancel_verification, name='cancel_verification'),
+    path('account-pending/', views.account_pending, name='account_pending'),
 
     # Password reset
     path('password-reset/', views.password_reset_request, name='password_reset'),

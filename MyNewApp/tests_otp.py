@@ -36,20 +36,65 @@ class EmailOTPTests(TestCase):
         # Only a hash is stored, never the code itself
         self.assertNotIn(_code_from_last_email(), user.email_verification.code_hash)
 
-    def test_correct_code_activates_and_logs_in(self):
+    def test_correct_code_verifies_but_waits_for_approval(self):
+        User.objects.create_superuser('boss', 'boss@example.com', PASSWORD)
         self.register()
         resp = self.client.post(reverse('verify_email'), {'code': _code_from_last_email()})
-        self.assertRedirects(resp, reverse('dashboard'), fetch_redirect_response=False)
+        self.assertRedirects(resp, reverse('account_pending'), fetch_redirect_response=False)
         user = User.objects.get(username='maria')
-        self.assertTrue(user.is_active)
+        self.assertFalse(user.is_active)  # not usable until an admin approves
         self.assertFalse(EmailVerification.objects.filter(user=user).exists())
-        self.assertEqual(int(self.client.session['_auth_user_id']), user.pk)
+        self.assertNotIn('_auth_user_id', self.client.session)
+        # The admin is told, with a link to the user in the admin
+        self.assertEqual(mail.outbox[-1].to, ['boss@example.com'])
+        self.assertIn(f'/admin/auth/user/{user.pk}/change/', mail.outbox[-1].body)
+        self.assertContains(self.client.get(reverse('account_pending')), 'approve your account')
 
     def test_code_with_space_is_accepted(self):
         self.register()
         code = _code_from_last_email()
-        self.client.post(reverse('verify_email'), {'code': f'{code[:3]} {code[3:]}'})
-        self.assertTrue(User.objects.get(username='maria').is_active)
+        resp = self.client.post(reverse('verify_email'), {'code': f'{code[:3]} {code[3:]}'})
+        self.assertRedirects(resp, reverse('account_pending'), fetch_redirect_response=False)
+
+    def _verify(self):
+        self.register()
+        self.client.post(reverse('verify_email'), {'code': _code_from_last_email()})
+        return User.objects.get(username='maria')
+
+    def test_login_while_waiting_for_approval_says_so(self):
+        self._verify()
+        resp = self.client.post(reverse('index'), {'username': 'maria', 'password': PASSWORD})
+        self.assertContains(resp, 'waiting for an administrator')
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_wrong_password_does_not_reveal_pending_account(self):
+        self._verify()
+        resp = self.client.post(reverse('index'), {'username': 'maria', 'password': 'nope'})
+        self.assertContains(resp, 'Incorrect username or password')
+
+    def test_admin_approve_action_activates_and_emails(self):
+        user = self._verify()
+        User.objects.create_superuser('boss', 'boss@example.com', PASSWORD)
+        self.client.login(username='boss', password=PASSWORD)
+        self.client.post(reverse('admin:auth_user_changelist'),
+                         {'action': 'approve_accounts', '_selected_action': [user.pk]})
+        user.refresh_from_db()
+        self.assertTrue(user.is_active)
+        self.assertEqual(mail.outbox[-1].to, ['maria@example.com'])
+        self.assertIn('approved', mail.outbox[-1].subject)
+        self.client.logout()
+        resp = self.client.post(reverse('index'), {'username': 'maria', 'password': PASSWORD})
+        self.assertRedirects(resp, '/dashboard/', fetch_redirect_response=False)
+
+    def test_approve_action_skips_unverified_accounts(self):
+        self.register()
+        user = User.objects.get(username='maria')
+        User.objects.create_superuser('boss', 'boss@example.com', PASSWORD)
+        self.client.login(username='boss', password=PASSWORD)
+        self.client.post(reverse('admin:auth_user_changelist'),
+                         {'action': 'approve_accounts', '_selected_action': [user.pk]})
+        user.refresh_from_db()
+        self.assertFalse(user.is_active)
 
     def test_wrong_code_is_rejected_and_locks_after_max_attempts(self):
         self.register()
@@ -97,10 +142,11 @@ class EmailOTPTests(TestCase):
         resp = self.client.post(reverse('index'), {'username': 'maria', 'password': 'nope'})
         self.assertContains(resp, 'Incorrect username or password')
 
-    def test_admin_disabled_account_is_not_offered_verification(self):
+    def test_inactive_account_without_code_is_not_offered_verification(self):
         User.objects.create_user('old', 'old@example.com', PASSWORD, is_active=False)
         resp = self.client.post(reverse('index'), {'username': 'old', 'password': PASSWORD})
-        self.assertContains(resp, 'Incorrect username or password')
+        self.assertNotIn('verify', resp.get('Location', ''))
+        self.assertContains(resp, 'waiting for an administrator')
 
     def test_start_over_deletes_unverified_account(self):
         self.register()
