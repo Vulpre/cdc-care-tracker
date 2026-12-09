@@ -7,6 +7,23 @@ from django.core.exceptions import ValidationError
 from MyNewApp.models import Child, AboutMe, MyModel, Flag, FIELD_OFFICE_CHOICES
 
 
+def validate_custom_username(username, exclude_user_id=None):
+    """Validate and normalize a username across registration, admin, and profile forms."""
+    username = (username or '').strip()
+    if not re.match(r'^[\w.@+-]+$', username):
+        raise ValidationError('Username can only contain letters, numbers, and @/./+/-/_ characters.')
+    if len(username) < 3:
+        raise ValidationError('Username must be at least 3 characters long.')
+    if len(username) > 150:
+        raise ValidationError('Username must be 150 characters or fewer.')
+    qs = User.objects.using('default').filter(username__iexact=username)
+    if exclude_user_id is not None:
+        qs = qs.exclude(pk=exclude_user_id)
+    if qs.exists():
+        raise ValidationError('This username is already taken. Please choose another.')
+    return username
+
+
 class RegistrationForm(forms.Form):
     field_office = forms.ChoiceField(
         choices=FIELD_OFFICE_CHOICES,
@@ -82,14 +99,7 @@ class RegistrationForm(forms.Form):
         return last_name
 
     def clean_username(self):
-        username = self.cleaned_data.get('username', '').strip()
-        if not re.match(r'^[\w.@+-]+$', username):
-            raise ValidationError('Username can only contain letters, numbers, and @/./+/-/_ characters.')
-        if len(username) < 3:
-            raise ValidationError('Username must be at least 3 characters long.')
-        if User.objects.filter(username__iexact=username).exists():
-            raise ValidationError('This username is already taken. Please choose another.')
-        return username
+        return validate_custom_username(self.cleaned_data.get('username', ''))
 
     def clean_email(self):
         email = self.cleaned_data.get('email', '').strip().lower()
@@ -206,14 +216,7 @@ class AdminCreateUserForm(forms.Form):
     is_active = forms.BooleanField(required=False, initial=True)
 
     def clean_username(self):
-        username = self.cleaned_data.get('username', '').strip()
-        if not re.match(r'^[\w.@+-]+$', username):
-            raise ValidationError('Username can only contain letters, numbers, and @/./+/-/_ characters.')
-        if len(username) < 3:
-            raise ValidationError('Username must be at least 3 characters long.')
-        if User.objects.filter(username__iexact=username).exists():
-            raise ValidationError('This username is already taken.')
-        return username
+        return validate_custom_username(self.cleaned_data.get('username', ''))
 
     def clean_email(self):
         email = self.cleaned_data.get('email', '').strip().lower()
@@ -250,5 +253,37 @@ class AdminCreateUserForm(forms.Form):
             field_office=data['field_office'],
         )
         return user
+
+
+class UsernameUpdateForm(forms.Form):
+    """Allows an authenticated user to customize their own username."""
+    username = forms.CharField(
+        max_length=150,
+        required=True,
+        widget=forms.TextInput(attrs={
+            'class': 'input',
+            'placeholder': 'Enter a username',
+            'autocomplete': 'username',
+            'autocapitalize': 'none',
+            'spellcheck': 'false',
+        }),
+        label='Username',
+    )
+
+    def __init__(self, *args, user=None, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+        if user is not None and not self.is_bound:
+            self.initial.setdefault('username', user.username)
+
+    def clean_username(self):
+        exclude_id = self.user.pk if self.user is not None else None
+        return validate_custom_username(self.cleaned_data.get('username', ''), exclude_user_id=exclude_id)
+
+    def save(self):
+        new_username = self.cleaned_data['username']
+        self.user.username = new_username
+        self.user.save(using='default', update_fields=['username'])
+        return self.user
 
 

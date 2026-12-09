@@ -94,6 +94,8 @@ def get_monthly_attendance_data(year: int, month: int):
         'female_count': female_count,
         'class_daily_present': class_daily_present,
         'class_daily_absent': class_daily_absent,
+        'class_daily_present_list': [class_daily_present[d] for d in range(1, num_days + 1)],
+        'class_daily_absent_list': [class_daily_absent[d] for d in range(1, num_days + 1)],
         'total_sessions_recorded': len(recorded_days_set),
         'total_present_all': total_present_all,
         'total_absent_all': total_absent_all,

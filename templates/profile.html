@@ -57,13 +57,37 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 20px;
+  align-items: start;
   margin-bottom: 24px;
+}
+.profile-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 .info-card {
   background: #fff;
   border: 1.5px solid var(--line);
   border-radius: 14px;
   padding: 22px;
+}
+.field-hint {
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  margin-top: 4px;
+  line-height: 1.4;
+}
+.field-error {
+  font-size: 13px;
+  color: var(--alert-ink);
+  font-weight: 500;
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.input.is-invalid {
+  border-color: var(--alert);
 }
 .info-card-title {
   font-size: 12px;
@@ -116,6 +140,7 @@
   <div class="profile-hero-info">
     <div class="profile-hero-name">{{ request.user.get_full_name|default:request.user.username }}</div>
     <div class="profile-hero-sub">
+      <span class="mono-val">@{{ request.user.username }}</span> &bull;
       {% if field_office_label %}
         <i class="fa-solid fa-location-dot"></i> {{ field_office_label }}
       {% else %}
@@ -159,23 +184,61 @@
     {% endif %}
   </div>
 
-  <div class="info-card">
-    <div class="info-card-title"><i class="fa-solid fa-sliders"></i> Account Actions</div>
-    <div class="action-list">
-      {% if is_system_admin %}
-        <a href="{% url 'admin_users' %}" class="btn btn-primary btn-full">
-          <i class="fa-solid fa-users-gear"></i> Manage Users &amp; Field Offices
+  <div class="profile-stack">
+    <div class="info-card">
+      <div class="info-card-title"><i class="fa-solid fa-user-pen"></i> Customize Username</div>
+      <form method="POST" action="{% url 'profile' %}" novalidate>
+        {% csrf_token %}
+        <div class="field-group" style="margin-bottom: 14px;">
+          <label class="field-label" for="id_username">Username</label>
+          <input
+            type="text"
+            name="username"
+            id="id_username"
+            class="input mono-val {% if username_form.username.errors %}is-invalid{% endif %}"
+            value="{{ username_form.username.value|default:'' }}"
+            placeholder="Choose a username"
+            minlength="3"
+            maxlength="150"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            {% if username_form.username.errors %}aria-invalid="true" aria-describedby="err-username"{% else %}aria-describedby="hint-username"{% endif %}
+            required>
+          {% if username_form.username.errors %}
+            <p class="field-error" id="err-username" role="alert">
+              <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+              {{ username_form.username.errors.0 }}
+            </p>
+          {% endif %}
+          <p class="field-hint" id="hint-username">
+            3–150 characters. Letters, numbers, and @/./+/-/_ only. You'll use this username to log in.
+          </p>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" data-loading-text="Updating…">
+          <i class="fa-solid fa-check" aria-hidden="true"></i> Save Username
+        </button>
+      </form>
+    </div>
+
+    <div class="info-card">
+      <div class="info-card-title"><i class="fa-solid fa-sliders"></i> Account Actions</div>
+      <div class="action-list">
+        {% if is_system_admin %}
+          <a href="{% url 'admin_users' %}" class="btn btn-primary btn-full">
+            <i class="fa-solid fa-users-gear"></i> Manage Users &amp; Field Offices
+          </a>
+          <a href="{{ admin_portal_url }}" class="btn btn-outline btn-full">
+            <i class="fa-solid fa-shield-halved"></i> Open Django Admin Portal
+          </a>
+        {% endif %}
+        <a href="{% url 'password_reset' %}" class="btn btn-outline btn-full">
+          <i class="fa-solid fa-key"></i> Change / Reset Password
         </a>
-        <a href="{{ admin_portal_url }}" class="btn btn-outline btn-full">
-          <i class="fa-solid fa-shield-halved"></i> Open Django Admin Portal
+        <a href="{% url 'logout' %}" class="btn btn-danger btn-full">
+          <i class="fa-solid fa-right-from-bracket"></i> Log Out
         </a>
-      {% endif %}
-      <a href="{% url 'password_reset' %}" class="btn btn-outline btn-full">
-        <i class="fa-solid fa-key"></i> Change / Reset Password
-      </a>
-      <a href="{% url 'logout' %}" class="btn btn-danger btn-full">
-        <i class="fa-solid fa-right-from-bracket"></i> Log Out
-      </a>
+      </div>
     </div>
   </div>
 </div>

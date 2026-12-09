@@ -12,6 +12,7 @@ A Django web application for managing **Child Development Center (CDC)** records
 |---|---|
 | 🌐 **Landing Page** | Public landing page at `/` with authentication portal at `/login/` |
 | 🔐 **Auth & Email OTP** | Self-registration with Field Office selection, 6-digit email OTP verification (`/verify-email/`), login (username or email), logout, and SMTP password reset |
+| 👤 **Profile & Username** | Accessible from the top navigation bar (`/profile/`); displays Field Office info, account actions, and lets users customize their login username |
 | 🏢 **Field Office & User Isolation** | Routes `Child`, `Attendance`, and `Flag` data across 7 Field Office databases (`fo1_db`–`fo7_db`) via `FieldOfficeRouter` + `FieldOfficeMiddleware`, with per-user `user_id` scoping for day care workers |
 | 🛡️ **System Admin Console** | Superusers oversee all 7 Field Offices + `default` via a top-bar scope switcher, manage users/roles/office assignments at `/manage/users/`, and access Django Admin at `/manage-portal/` |
 | 👶 **Child Records & Age Tracking** | Full CRUD with barangay, weight/height, automatic age display, and DOB validation |
@@ -26,9 +27,9 @@ A Django web application for managing **Child Development Center (CDC)** records
 
 Understanding these three pieces makes setting up and running the project straightforward:
 
-1. **Active Project Root (`DJangoIT3A/`):**
+1. **Active Project Root (`cdc-care-tracker/` or `DJangoIT3A/`):**
    The active Django project runs from the **repository root** (`manage.py` imports `new_project.settings`, which uses `MyNewApp/` and `templates/`).
-   > **Important:** Always run `python manage.py ...` from the **repository root** (`DJangoIT3A/`). The folders `new_project/MyNewApp/`, `new_project/new_project/`, and `mit_project/` are legacy/unused copies and are not loaded by root `manage.py`.
+   > **Important:** Always run `python manage.py ...` from the **repository root**. The folders `new_project/MyNewApp/`, `new_project/new_project/`, and `mit_project/` are legacy/unused copies and are not loaded by root `manage.py`.
 
 2. **Multi-Database Routing (`default` + 7 Field Office DBs):**
    `FieldOfficeRouter` and `FieldOfficeMiddleware` (`MyNewApp/db_router.py`) automatically separate shared account data from district child records:
@@ -52,15 +53,15 @@ Understanding these three pieces makes setting up and running the project straig
 ## 🗂️ Active Project Structure
 
 ```text
-DJangoIT3A/                       # Repository root — run all commands here
+cdc-care-tracker/                 # Repository root — run all commands here
 ├── manage.py                     # Active Django entry point (uses new_project.settings)
 ├── requirements.txt              # Python dependencies
 ├── .env                          # Local environment config (create from new_project/.env.example)
 ├── MyNewApp/                     # Active Django application
 │   ├── models.py                 # UserProfile, EmailVerification, Child, Attendance, Flag, AboutMe
-│   ├── views.py                  # Landing, auth/OTP, dashboard, CRUD, search, reports, admin console
+│   ├── views.py                  # Landing, auth/OTP, dashboard, CRUD, profile, search, reports, admin console
 │   ├── urls.py                   # App URL routes
-│   ├── forms.py                  # RegistrationForm, ChildForm, AdminCreateUserForm
+│   ├── forms.py                  # RegistrationForm, ChildForm, AdminCreateUserForm, UsernameUpdateForm
 │   ├── db_router.py              # FieldOfficeRouter & FieldOfficeMiddleware
 │   ├── context_processors.py     # System admin scope & portal URL context
 │   ├── otp.py                    # 6-digit email verification code helpers
@@ -238,6 +239,7 @@ Open your browser to:
 - **Login:** [http://127.0.0.1:8000/login/](http://127.0.0.1:8000/login/)
 - **Register (requires SMTP):** [http://127.0.0.1:8000/register/](http://127.0.0.1:8000/register/)
 - **Dashboard:** [http://127.0.0.1:8000/dashboard/](http://127.0.0.1:8000/dashboard/)
+- **Profile:** [http://127.0.0.1:8000/profile/](http://127.0.0.1:8000/profile/)
 - **Users & Offices Console (Superuser):** [http://127.0.0.1:8000/manage/users/](http://127.0.0.1:8000/manage/users/)
 - **Django Admin (Superuser):** [http://127.0.0.1:8000/manage-portal/](http://127.0.0.1:8000/manage-portal/) *(or your custom `ADMIN_URL`)*
 
@@ -266,7 +268,7 @@ python -m MyNewApp.ml.train_nutrition_model
 | `OperationalError: (1049, "Unknown database 'cdc_fo1'")` (or `my_django_db`) | One or more of the 8 databases were not created yet. Run the `CREATE DATABASE` SQL from **Step 5**. |
 | `Table 'cdc_fo1.MyNewApp_child' doesn't exist` | Migrations were only run on `default`. Run `migrate --database=fo1_db` through `fo7_db` from **Step 6**. |
 | `OperationalError: (1045, "Access denied for user...")` or `(2003, "Can't connect to MySQL server")` | Make sure MySQL/MariaDB is running on `127.0.0.1:3306` and `DB_USER` / `DB_PASSWORD` in root `.env` match your MySQL credentials. |
-| `.env` values seem ignored | Verify `.env` is in the **project root** (`DJangoIT3A/.env`, next to `manage.py`), not inside `new_project/`. |
+| `.env` values seem ignored | Verify `.env` is in the **project root** (next to `manage.py`), not inside `new_project/`. `new_project/settings.py` loads `.env` with `override=True` so local `.env` values take precedence over stale terminal env vars. |
 | PowerShell blocks `Activate.ps1` | Run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned` first, then `.\venv\Scripts\Activate.ps1`. |
 | Sign-up fails sending OTP email (`SMTPAuthenticationError`) | Set valid `EMAIL_HOST_USER` and `EMAIL_HOST_PASSWORD` (Gmail requires a 16-character App Password, not your normal account password), or create users via `/manage/users/` as a superuser. |
 | CSS / static files missing on localhost | Ensure `DEBUG=True` in `.env` during local development. |

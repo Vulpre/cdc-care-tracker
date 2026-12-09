@@ -9,10 +9,10 @@ from django.contrib.auth.tokens import default_token_generator
 from django.contrib.auth.models import User
 from django.contrib import messages
 from django.utils import timezone
-from django.db import DatabaseError, OperationalError, ProgrammingError
+from django.db import DatabaseError, IntegrityError, OperationalError, ProgrammingError
 from django.db.models import Q
 from MyNewApp.models import Child, AboutMe, Attendance, Flag, EmailVerification, UserProfile, FIELD_OFFICE_CHOICES, FIELD_OFFICE_DB_MAP
-from MyNewApp.forms import ChildForm, RegistrationForm, AdminCreateUserForm
+from MyNewApp.forms import ChildForm, RegistrationForm, AdminCreateUserForm, UsernameUpdateForm
 from MyNewApp.ml.predictor import predict_nutritional_status
 from MyNewApp import otp
 from MyNewApp.db_router import (
@@ -886,9 +886,31 @@ def profile(request):
             field_office_label = request.user.profile.get_field_office_display()
         except Exception:
             pass
+
+    if request.method == 'POST':
+        username_form = UsernameUpdateForm(request.POST, user=request.user)
+        if username_form.is_valid():
+            old_username = request.user.username
+            new_username = username_form.cleaned_data['username']
+            if new_username == old_username:
+                messages.success(request, f'Your username is already "{new_username}".')
+                return redirect('profile')
+            try:
+                username_form.save()
+                messages.success(
+                    request,
+                    f'Username updated from "{old_username}" to "{new_username}". Use "{new_username}" the next time you log in.',
+                )
+                return redirect('profile')
+            except IntegrityError:
+                username_form.add_error('username', 'This username is already taken. Please choose another.')
+    else:
+        username_form = UsernameUpdateForm(user=request.user)
+
     return render(request, 'profile.html', {
         'profile': profile_data,
         'field_office_label': field_office_label,
+        'username_form': username_form,
     })
 
 @login_required

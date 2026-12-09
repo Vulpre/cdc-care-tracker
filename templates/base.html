@@ -337,6 +337,7 @@ input, textarea, select, button{ font:inherit; }
           <a href="{% url 'admin_users' %}" class="topbar-icon" title="Users &amp; Offices" aria-label="Users and Offices"><i class="fa-solid fa-users-gear"></i></a>
         {% endif %}
         <a href="{% url 'search' %}" class="topbar-icon" title="Search" aria-label="Search"><i class="fa-solid fa-magnifying-glass"></i></a>
+        <a href="{% url 'profile' %}" class="topbar-icon" title="My Profile" aria-label="My Profile"><i class="fa-solid fa-circle-user"></i></a>
         <a href="/logout/" class="topbar-icon danger" title="Log out" aria-label="Log out" onclick="return confirm('Log out of CDC Care Tracker?');"><i class="fa-solid fa-right-from-bracket"></i></a>
       </div>
     </header>

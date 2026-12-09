@@ -218,12 +218,8 @@
         <!-- DAILY TOTALS ROWS -->
         <tr class="row-total">
           <td colspan="4" style="text-align:right; padding-right:8px;">Total Present:</td>
-          {% for d in data.days_range %}
-            <td style="color:var(--ok-text);">
-              {% with d_cnt=data.class_daily_present %}
-                {{ d_cnt|default:0 }}
-              {% endwith %}
-            </td>
+          {% for d_cnt in data.class_daily_present_list %}
+            <td style="color:var(--ok-text);">{{ d_cnt|default:0 }}</td>
           {% endfor %}
           <td style="color:var(--ok-text);">{{ data.total_present_all }}</td>
           <td>—</td>
@@ -232,12 +228,8 @@
         </tr>
         <tr class="row-total">
           <td colspan="4" style="text-align:right; padding-right:8px;">Total Absent:</td>
-          {% for d in data.days_range %}
-            <td style="color:var(--alert);">
-              {% with d_cnt=data.class_daily_absent %}
-                {{ d_cnt|default:0 }}
-              {% endwith %}
-            </td>
+          {% for d_cnt in data.class_daily_absent_list %}
+            <td style="color:var(--alert);">{{ d_cnt|default:0 }}</td>
           {% endfor %}
           <td>—</td>
           <td style="color:var(--alert);">{{ data.total_absent_all }}</td>
