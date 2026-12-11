@@ -307,6 +307,7 @@ input, textarea, select, button{ font:inherit; }
       <div class="nav-group">Account</div>
       <a href="{% url 'profile' %}" class="nav-link {% if '/profile' in request.path %}active{% endif %}"><i class="fa-solid fa-circle-user" aria-hidden="true"></i> My profile</a>
       <a href="{% url 'password_reset' %}" class="nav-link {% if '/password-reset' in request.path %}active{% endif %}"><i class="fa-solid fa-key" aria-hidden="true"></i> Change password</a>
+      <a href="{% url 'help' %}?from={{ request.resolver_match.url_name }}" class="nav-link {% if request.path == '/help/' %}active{% endif %}" {% if request.path == '/help/' %}aria-current="page"{% endif %}><i class="fa-solid fa-circle-question" aria-hidden="true"></i> Help &amp; support</a>
     </nav>
     <div class="sidebar-footer">
       {% if request.user.is_authenticated %}
@@ -332,6 +333,7 @@ input, textarea, select, button{ font:inherit; }
       <div style="display:flex; align-items:center; gap:8px;">
         {% block mobile_topbar_right %}{% endblock %}
         <a href="{% url 'search' %}" class="topbar-icon" title="Search" aria-label="Search"><i class="fa-solid fa-magnifying-glass"></i></a>
+        <a href="{% url 'help' %}?from={{ request.resolver_match.url_name }}" class="topbar-icon" title="Help" aria-label="Help"><i class="fa-solid fa-circle-question"></i></a>
         <a href="/logout/" class="topbar-icon danger" title="Log out" aria-label="Log out" onclick="return confirm('Log out of CDC Care Tracker?');"><i class="fa-solid fa-right-from-bracket"></i></a>
       </div>
     </header>

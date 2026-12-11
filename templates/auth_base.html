@@ -65,6 +65,12 @@ a:hover{text-decoration-color:currentColor;}
   .stage{align-items:start; padding-top:clamp(8px, 6vh, 56px);}
   .glass{max-width:480px; margin:0 auto; width:100%;}
 }
+/* Full-width pages (Help Center): one column, no intro panel */
+.stage.full{grid-template-columns:minmax(0,1fr); align-items:start; min-height:0; padding-top:clamp(8px, 4vh, 40px);}
+.stage.full .intro{display:none;}
+.stage.full .glass{max-width:960px; margin:0 auto; width:100%; background:rgba(11,42,33,.86);} /* long page: keep the landscape from showing through the text */
+.topbar-links{display:flex; gap:8px;}
+.topbar-link[aria-current="page"]{background:rgba(246,241,230,.16); border-color:rgba(246,241,230,.4);}
 
 /* Intro (desktop) */
 .eyebrow{font-family:var(--font-mono); font-size:.75rem; font-weight:500; letter-spacing:.16em; text-transform:uppercase; color:var(--text-soft);}
@@ -195,7 +201,10 @@ select.input{
     <span class="brand-mark" aria-hidden="true"><i class="fa-solid fa-children"></i></span>
     <span class="brand-name">CDC Care<em>Tracker</em></span>
   </a>
-  <a class="topbar-link" href="{% url 'landing' %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Home</a>
+  <nav class="topbar-links" aria-label="Site">
+    <a class="topbar-link" href="{% url 'help' %}?from={{ request.resolver_match.url_name }}" {% if request.resolver_match.url_name == 'help' %}aria-current="page"{% endif %}><i class="fa-solid fa-circle-question" aria-hidden="true"></i> Help</a>
+    <a class="topbar-link" href="{% url 'landing' %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Home</a>
+  </nav>
 </header>
 
 <main class="stage {% block form_width %}{% endblock %}">

@@ -164,3 +164,23 @@ class MyModelForm(forms.ModelForm):
         model = MyModel
         fields = '__all__'
 
+
+
+class SupportForm(forms.Form):
+    """Help Center "Contact support" form. Name and email are filled in for logged-in users."""
+    TOPICS = [
+        ('Account or logging in', 'My account or logging in'),
+        ('Attendance', 'Daily attendance'),
+        ("Children's records", "Children's records"),
+        ('Flags', 'Flags and follow-ups'),
+        ('Reports', 'Monthly reports'),
+        ('Something else', 'Something else'),
+    ]
+    name    = forms.CharField(max_length=150, error_messages={'required': 'Enter your name.'})
+    email   = forms.EmailField(error_messages={'required': 'Enter your email so we can reply.',
+                                               'invalid': 'Enter an email like name@example.com.'})
+    topic   = forms.ChoiceField(choices=TOPICS, error_messages={'required': 'Choose a topic.'})
+    message = forms.CharField(min_length=10, max_length=3000,
+                              error_messages={'required': 'Tell us what you need help with.',
+                                              'min_length': 'Add a little more detail (at least 10 characters).'})
+    website = forms.CharField(required=False)  # honeypot: hidden from people, bots fill it in

@@ -2,7 +2,8 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import User
 # pyrefly: ignore [missing-import]
-from MyNewApp.models import Child, AboutMe, MyModel, TestModel, Attendance, Flag, UserProfile, EmailVerification
+from MyNewApp.models import (Child, AboutMe, MyModel, TestModel, Attendance, Flag, UserProfile,
+                             EmailVerification, FAQCategory, FAQ, SupportRequest)
 from MyNewApp import approval
 from django.contrib import messages
 
@@ -121,3 +122,50 @@ class FlagAdmin(admin.ModelAdmin):
 
 
 
+
+
+# ── Help Center ──────────────────────────────────────────────
+class FAQInline(admin.TabularInline):
+    model = FAQ
+    fields = ('question', 'order', 'is_popular', 'is_published')
+    extra = 0
+    show_change_link = True
+
+
+@admin.register(FAQCategory)
+class FAQCategoryAdmin(admin.ModelAdmin):
+    list_display = ('name', 'slug', 'icon', 'order', 'faq_count')
+    list_editable = ('order',)
+    prepopulated_fields = {'slug': ('name',)}
+    inlines = (FAQInline,)
+
+    @admin.display(description='Questions')
+    def faq_count(self, obj):
+        return obj.faqs.count()
+
+
+@admin.register(FAQ)
+class FAQAdmin(admin.ModelAdmin):
+    list_display = ('question', 'category', 'order', 'is_popular', 'is_published', 'updated_at')
+    list_editable = ('order', 'is_popular', 'is_published')
+    list_filter = ('category', 'is_popular', 'is_published')
+    search_fields = ('question', 'answer', 'keywords')
+    filter_horizontal = ('related',)
+    fieldsets = (
+        (None, {'fields': ('category', 'question', 'answer', 'keywords')}),
+        ('Display', {'fields': ('order', 'is_popular', 'is_published', 'related')}),
+    )
+
+
+@admin.register(SupportRequest)
+class SupportRequestAdmin(admin.ModelAdmin):
+    list_display = ('created_at', 'name', 'email', 'topic', 'page', 'is_resolved')
+    list_filter = ('is_resolved', 'topic')
+    list_editable = ('is_resolved',)
+    search_fields = ('name', 'email', 'message')
+    readonly_fields = ('user', 'name', 'email', 'topic', 'message', 'page', 'created_at')
+    actions = ['mark_resolved']
+
+    @admin.action(description='Mark selected as resolved')
+    def mark_resolved(self, request, queryset):
+        self.message_user(request, f'Marked {queryset.update(is_resolved=True)} request(s) resolved.')

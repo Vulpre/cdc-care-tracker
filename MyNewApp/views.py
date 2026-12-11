@@ -1,6 +1,7 @@
 from datetime import date, datetime, timedelta
 import calendar
 from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
 from django.http import HttpResponse, JsonResponse
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
@@ -10,9 +11,9 @@ from django.contrib.auth.models import User
 from django.contrib import messages
 from django.utils import timezone
 from django.db.models import Q
-from MyNewApp.models import Child, AboutMe, Attendance, Flag, EmailVerification
-from MyNewApp.forms import ChildForm, RegistrationForm
-from MyNewApp import otp, approval
+from MyNewApp.models import Child, AboutMe, Attendance, Flag, EmailVerification, SupportRequest
+from MyNewApp.forms import ChildForm, RegistrationForm, SupportForm
+from MyNewApp import otp, approval, help_center
 from MyNewApp.db_router import set_db_alias
 from MyNewApp.reports import (
     get_monthly_attendance_data,
@@ -38,6 +39,49 @@ def landing(request):
     # "Field Office 1 — Ayala District" -> "Ayala"
     districts = [label.split('—')[-1].replace('District', '').strip() for _, label in FIELD_OFFICE_CHOICES]
     return render(request, 'landing.html', {'districts': districts})
+
+
+# ── HELP CENTER ──────────────────────────────────────────────
+
+SUPPORT_COOLDOWN_SECONDS = 60
+
+
+def help_view(request):
+    """Help Center: searchable FAQs plus a Contact support form. Open to everyone."""
+    page = (request.GET.get('from') or request.POST.get('page') or '')[:60]
+    user = request.user if request.user.is_authenticated else None
+    initial = {'name': user.get_full_name() or user.username, 'email': user.email} if user else {}
+
+    form = SupportForm(request.POST or None, initial=initial)
+    if request.method == 'POST':
+        last = request.session.get('support_sent_at', 0)
+        now = timezone.now().timestamp()
+        if form.is_valid() and form.cleaned_data['website']:
+            return redirect(f"{reverse('help')}?sent=1#contact")  # honeypot tripped: pretend it worked
+        if form.is_valid() and now - last < SUPPORT_COOLDOWN_SECONDS:
+            form.add_error(None, 'You just sent a message. Please wait a minute before sending another.')
+        elif form.is_valid():
+            d = form.cleaned_data
+            support = SupportRequest.objects.create(
+                user=user, name=d['name'], email=d['email'], topic=d['topic'],
+                message=d['message'], page=page)
+            help_center.notify_admins(request, support)
+            request.session['support_sent_at'] = now
+            return redirect(f"{reverse('help')}?sent=1#contact")
+
+    categories = help_center.load_categories()
+    topic = help_center.topic_for(page, categories)
+    shown = {f.pk for f in topic.items[:4]} if topic else set()  # don't repeat the "for this page" list
+    return render(request, 'help.html', {
+        'base_template': 'base.html' if user else 'auth_base.html',
+        'categories': categories,
+        'popular': [f for c in categories for f in c.items if f.is_popular and f.pk not in shown][:5],
+        'topic': topic,
+        'page': page,
+        'form': form,
+        'sent': request.GET.get('sent') == '1',
+        'query': request.GET.get('q', '')[:100],
+    })
 
 
 # ── LOGIN / LOGOUT / PASSWORD RESET ──────────────────────────

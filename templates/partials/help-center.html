@@ -1,0 +1,413 @@
+<style>
+/* Help Center. Colors come from variables so the same markup works on the light
+   app shell and on the dark glass card that visitors see. */
+.hc{--hc-ink:var(--ink); --hc-soft:var(--ink-soft); --hc-line:var(--line); --hc-surface:#fff;
+  --hc-hover:#F6F1E6; --hc-accent:var(--accent-deep); --hc-mark:rgba(232,163,61,.38); --hc-ok-bg:var(--ok-bg); --hc-ok-ink:var(--ok-ink);
+  color:var(--hc-ink); display:grid; grid-template-columns:minmax(0,1fr); gap:32px; padding-bottom:24px; min-width:0;}
+.hc--dark{--hc-ink:#F6F1E6; --hc-soft:#C9D5CE; --hc-line:rgba(246,241,230,.16); --hc-surface:rgba(246,241,230,.05);
+  --hc-hover:rgba(246,241,230,.09); --hc-accent:#E8A33D; --hc-mark:rgba(232,163,61,.45); --hc-ok-bg:rgba(143,200,165,.14); --hc-ok-ink:#CFEBD9;}
+.hc a{text-decoration:none; color:inherit; font-weight:inherit; cursor:pointer;}
+.hc :focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:8px;}
+
+/* Header + search */
+.hc-eyebrow{font-family:var(--font-mono); font-size:.75rem; letter-spacing:.14em; text-transform:uppercase; color:var(--hc-soft); margin-bottom:10px;}
+.hc-title{font-family:var(--font-display); font-weight:850; font-size:clamp(2.25rem, 1.6rem + 2.4vw, 3.5rem); line-height:.98; letter-spacing:-.03em; margin:0 0 12px;}
+.hc-title em{font-style:italic; font-weight:400; color:var(--hc-soft);}
+.hc-sub{color:var(--hc-soft); max-width:60ch; margin:0 0 20px;}
+.hc-search{position:relative; max-width:640px;}
+.hc-search > i{position:absolute; left:18px; top:50%; transform:translateY(-50%); color:#5B655F; pointer-events:none;}
+.hc .hc-search input{height:56px; min-height:56px; padding:0 48px 0 48px; font-size:1.0625rem; border-radius:14px;}
+.hc-clear{position:absolute; right:8px; top:50%; transform:translateY(-50%); width:40px; height:40px; border:0; border-radius:10px;
+  background:transparent; color:#5B655F; cursor:pointer; font-size:1rem;}
+.hc-clear:hover{background:rgba(30,42,38,.08);}
+.hc-status{margin-top:10px; font-size:.875rem; color:var(--hc-soft);}
+.hc-status:empty{margin:0;}
+
+/* Category chips */
+.hc-chips{display:flex; flex-wrap:wrap; gap:8px; list-style:none; margin:0; padding:0;}
+.hc-chip{display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:6px 14px; border-radius:999px;
+  border:1px solid var(--hc-line); background:var(--hc-surface); font-size:.875rem; font-weight:500; transition:background-color .15s, border-color .15s;}
+.hc-chip:hover{background:var(--hc-hover); border-color:var(--hc-soft);}
+.hc-chip i{color:var(--hc-accent);}
+.hc-chip b{font-family:var(--font-mono); font-weight:500; font-size:.75rem; color:var(--hc-soft);}
+
+/* Quick lists: popular + for this page */
+.hc-quick{display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap:16px;}
+.hc-box{border:1px solid var(--hc-line); background:var(--hc-surface); border-radius:18px; padding:20px;}
+.hc-box h2{font-family:var(--font-display); font-size:1.25rem; font-weight:700; letter-spacing:-.01em; margin:0 0 10px; display:flex; align-items:center; gap:10px;}
+.hc-box h2 i{color:var(--hc-accent); font-size:1rem;}
+.hc-box.is-topic{border-color:var(--accent); box-shadow:inset 4px 0 0 var(--accent);}
+.hc-links{list-style:none; margin:0; padding:0; display:grid;}
+.hc-links a{display:flex; gap:10px; align-items:baseline; padding:9px 4px; border-top:1px solid var(--hc-line); line-height:1.4;}
+.hc-links li:first-child a{border-top:0;}
+.hc-links a::before{content:"\f059"; font-family:"Font Awesome 6 Free"; font-weight:400; color:var(--hc-soft); font-size:.875rem;}
+.hc-links a:hover{color:var(--hc-accent); text-decoration:underline; text-underline-offset:3px;}
+
+/* Category sections + expandable questions */
+.hc-cat{scroll-margin-top:24px;}
+.hc-cat-head{display:flex; align-items:center; gap:14px; margin-bottom:12px;}
+.hc-cat-icon{flex:none; display:grid; place-items:center; width:44px; height:44px; border-radius:12px; background:var(--accent); color:#1E2A26; font-size:1.0625rem;}
+.hc-cat h2{font-family:var(--font-display); font-size:1.5rem; font-weight:800; letter-spacing:-.02em; margin:0; line-height:1.1;}
+.hc-cat p.hc-cat-desc{margin:2px 0 0; font-size:.9375rem; color:var(--hc-soft);}
+.hc-list{border:1px solid var(--hc-line); border-radius:18px; background:var(--hc-surface); overflow:hidden;}
+.hc-q{border-top:1px solid var(--hc-line); scroll-margin-top:24px;}
+.hc-q:first-child{border-top:0;}
+.hc-q > summary{list-style:none; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 20px;
+  cursor:pointer; font-weight:600; line-height:1.4; transition:background-color .15s;}
+.hc-q > summary::-webkit-details-marker{display:none;}
+.hc-q > summary:hover{background:var(--hc-hover);}
+.hc-q > summary::after{content:"\f078"; font-family:"Font Awesome 6 Free"; font-weight:900; font-size:.8125rem; color:var(--hc-soft); transition:transform .2s;}
+.hc-q[open] > summary::after{transform:rotate(180deg);}
+.hc-q[open] > summary{background:var(--hc-hover);}
+.hc-q mark{background:var(--hc-mark); color:inherit; border-radius:3px; padding:0 1px;}
+.hc-a{padding:4px 20px 20px; color:var(--hc-soft); max-width:72ch;}
+.hc-a p{margin:0 0 10px;}
+.hc-a p:last-of-type{margin-bottom:0;}
+.hc-related{margin-top:14px; padding-top:12px; border-top:1px dashed var(--hc-line); font-size:.875rem;}
+.hc-related span{display:block; font-family:var(--font-mono); font-size:.6875rem; letter-spacing:.12em; text-transform:uppercase; margin-bottom:6px;}
+.hc-related a{display:block; padding:3px 0; color:var(--hc-ink); font-weight:500;}
+.hc-related a:hover{color:var(--hc-accent); text-decoration:underline; text-underline-offset:3px;}
+
+/* No results */
+.hc-empty{text-align:left;}
+.hc-empty h2{font-family:var(--font-display); font-size:1.5rem; font-weight:800; margin:0 0 6px;}
+.hc-empty p{color:var(--hc-soft); margin:0 0 14px;}
+
+/* Contact */
+.hc-contact{display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.4fr); gap:32px; align-items:start;}
+.hc-contact h2{display:block; font-family:var(--font-display); font-size:clamp(1.75rem, 1.4rem + 1vw, 2.25rem); font-weight:850; letter-spacing:-.02em; line-height:1.05; margin:0 0 10px;}
+.hc-contact h2 em{font-style:italic; font-weight:400; color:var(--hc-soft);}
+.hc-contact-copy p{color:var(--hc-soft); margin:0 0 10px;}
+.hc-form{display:grid; gap:16px;}
+.hc-row{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+.hc-field label{display:block; font-size:.875rem; font-weight:500; margin-bottom:6px; color:var(--hc-ink);}
+.hc .hc-field textarea.input{height:auto; min-height:140px; padding:12px 14px; resize:vertical; line-height:1.5;}
+.hc .hc-field select.input{appearance:auto;}
+.hc-err{display:flex; gap:6px; margin-top:6px; font-size:.875rem; color:var(--alert, #B7402C);}
+.hc--dark .hc-err{color:#FFC2B6;}
+.hc .input.error{border-color:#B7402C;}
+.hc--dark .input.error{border-color:#FF9B87;}
+.hc-alert{display:flex; gap:10px; align-items:flex-start; padding:14px 16px; border-radius:12px; font-size:.9375rem;}
+.hc-alert.ok{background:var(--hc-ok-bg); color:var(--hc-ok-ink);}
+.hc-alert.bad{background:#FBEFEC; color:#8E2F22;}
+.hc--dark .hc-alert.bad{background:rgba(255,155,135,.14); color:#FFD9CF;}
+.hc-alert i{margin-top:3px;}
+.hc-me{font-size:.875rem; color:var(--hc-soft);}
+.hc-me strong{color:var(--hc-ink);}
+.hc-trap{position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden;}
+.hc .btn.hc-send{width:auto; margin-top:0; justify-self:start; padding:0 28px;}
+
+@media (max-width:760px){
+  .hc-chips{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin:0 -4px; padding:2px 4px 6px;
+    -webkit-mask-image:linear-gradient(90deg, #000 85%, transparent); mask-image:linear-gradient(90deg, #000 85%, transparent);}
+  .hc-chips::-webkit-scrollbar{display:none;}
+  .hc-chip{white-space:nowrap;}
+  .hc-contact, .hc-row{grid-template-columns:1fr;}
+  .hc .btn.hc-send{width:100%; justify-self:stretch;}
+  .hc-q > summary{padding:14px 16px;}
+  .hc-a{padding:4px 16px 18px;}
+}
+@media (prefers-reduced-motion:reduce){ .hc *{transition:none !important;} }
+</style>
+
+<div class="hc{% if dark %} hc--dark{% endif %}" id="hc">
+
+  <header>
+    {% if dark %}<p class="hc-eyebrow">Help &amp; support</p>{% endif %}
+    <h1 class="hc-title"><em>Hi there,</em> how can we help?</h1>
+    <p class="hc-sub">Search for an answer, or browse the topics below. Can't find it? You can message us at the bottom of this page.</p>
+    <form class="hc-search" role="search" action="{% url 'help' %}" method="get" onsubmit="return false;">
+      <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+      <label for="hc-q" class="hc-trap">Search help</label>
+      <input class="input" type="search" id="hc-q" name="q" value="{{ query }}" autocomplete="off"
+             placeholder="Search, e.g. &ldquo;password&rdquo;" aria-describedby="hc-status">
+      <button type="button" class="hc-clear" id="hc-clear" aria-label="Clear search" hidden><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+    </form>
+    <p class="hc-status" id="hc-status" aria-live="polite"></p>
+  </header>
+
+  {% if categories %}
+  <nav aria-label="Help topics" data-hc-browse>
+    <ul class="hc-chips">
+      {% for cat in categories %}
+        <li><a class="hc-chip" href="#{{ cat.slug }}"><i class="fa-solid {{ cat.icon }}" aria-hidden="true"></i>{{ cat.name }} <b>{{ cat.items|length }}</b></a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+
+  <div class="hc-quick" data-hc-browse>
+    {% if topic %}
+    <section class="hc-box is-topic" aria-labelledby="hc-topic-title">
+      <h2 id="hc-topic-title"><i class="fa-solid {{ topic.icon }}" aria-hidden="true"></i>Help with {{ topic.name|lower }}</h2>
+      <ul class="hc-links">
+        {% for faq in topic.items|slice:":4" %}<li><a href="#faq-{{ faq.pk }}">{{ faq.question }}</a></li>{% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+    {% if popular %}
+    <section class="hc-box" aria-labelledby="hc-popular-title">
+      <h2 id="hc-popular-title"><i class="fa-solid fa-fire" aria-hidden="true"></i>Popular questions</h2>
+      <ul class="hc-links">
+        {% for faq in popular|slice:":5" %}<li><a href="#faq-{{ faq.pk }}">{{ faq.question }}</a></li>{% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="hc-empty hc-box" id="hc-empty" hidden>
+    <h2 id="hc-empty-title">No answers found</h2>
+    <p>Try fewer or different words, like &ldquo;password&rdquo; or &ldquo;report&rdquo;. Or <a href="#contact" style="text-decoration:underline; text-underline-offset:3px;">ask us directly</a>.</p>
+    <div id="hc-suggest-wrap">
+      <p style="margin-bottom:6px; color:inherit; font-weight:600;" id="hc-suggest-label">These might help:</p>
+      <ul class="hc-links" id="hc-suggest"></ul>
+    </div>
+  </div>
+
+  {% for cat in categories %}
+  <section class="hc-cat" id="{{ cat.slug }}" aria-labelledby="hc-cat-{{ cat.slug }}">
+    <div class="hc-cat-head">
+      <span class="hc-cat-icon" aria-hidden="true"><i class="fa-solid {{ cat.icon }}"></i></span>
+      <div>
+        <h2 id="hc-cat-{{ cat.slug }}">{{ cat.name }}</h2>
+        {% if cat.description %}<p class="hc-cat-desc">{{ cat.description }}</p>{% endif %}
+      </div>
+    </div>
+    <div class="hc-list">
+      {% for faq in cat.items %}
+      <details class="hc-q" id="faq-{{ faq.pk }}" data-popular="{{ faq.is_popular|yesno:'1,0' }}"
+               data-q="{{ faq.question }}" data-k="{{ faq.keywords }} {{ cat.name }}" data-a="{{ faq.answer }}">
+        <summary><span class="hc-q-text">{{ faq.question }}</span></summary>
+        <div class="hc-a">
+          {{ faq.answer|linebreaks }}
+          {% if faq.related_items %}
+          <div class="hc-related">
+            <span>Related questions</span>
+            {% for rel in faq.related_items %}<a href="#faq-{{ rel.pk }}">{{ rel.question }}</a>{% endfor %}
+          </div>
+          {% endif %}
+        </div>
+      </details>
+      {% endfor %}
+    </div>
+  </section>
+  {% endfor %}
+  {% else %}
+  <p class="hc-sub">There are no help articles yet. Use the form below and we'll get back to you.</p>
+  {% endif %}
+
+  <!-- Contact support -->
+  <section class="hc-box hc-contact" id="contact" aria-labelledby="hc-contact-title" style="scroll-margin-top:24px;">
+    <div class="hc-contact-copy">
+      <h2 id="hc-contact-title"><em>Still stuck?</em><br>Message us.</h2>
+      <p>Your message goes to the system administrators. They will reply to your email, usually within a few working days.</p>
+      <p>Please don't include children's personal details in your message.</p>
+    </div>
+
+    {% if sent %}
+      <div>
+        <div class="hc-alert ok" role="status" tabindex="-1" id="hc-sent">
+          <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+          <span><strong>Message sent.</strong> Thanks! An administrator will reply by email.</span>
+        </div>
+        <p style="margin-top:14px;"><a href="{% url 'help' %}#contact" style="text-decoration:underline; text-underline-offset:3px; font-weight:600;">Send another message</a></p>
+      </div>
+    {% else %}
+    <form method="post" action="{% url 'help' %}#contact" class="hc-form" novalidate data-loading-text="Sending…">
+      {% csrf_token %}
+      <input type="hidden" name="page" value="{{ page }}">
+      {% if form.non_field_errors %}
+        <div class="hc-alert bad" role="alert"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>{{ form.non_field_errors.0 }}</span></div>
+      {% endif %}
+
+      {% if request.user.is_authenticated %}
+        <input type="hidden" name="name" value="{{ form.name.value|default:'' }}">
+        <input type="hidden" name="email" value="{{ form.email.value|default:'' }}">
+        <p class="hc-me">We'll reply to <strong>{{ form.email.value|default:"your account email" }}</strong>.</p>
+        {% if form.email.errors %}<p class="hc-err"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>Your account has no email address. Ask an administrator to add one.</p>{% endif %}
+      {% else %}
+      <div class="hc-row">
+        <div class="hc-field">
+          <label for="hc-name">Your name</label>
+          <input class="input {% if form.name.errors %}error{% endif %}" id="hc-name" name="name" value="{{ form.name.value|default:'' }}" autocomplete="name" required
+                 {% if form.name.errors %}aria-invalid="true" aria-describedby="hc-name-err"{% endif %}>
+          {% if form.name.errors %}<p class="hc-err" id="hc-name-err"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>{{ form.name.errors.0 }}</p>{% endif %}
+        </div>
+        <div class="hc-field">
+          <label for="hc-email">Email</label>
+          <input class="input {% if form.email.errors %}error{% endif %}" id="hc-email" name="email" type="email" value="{{ form.email.value|default:'' }}" autocomplete="email" placeholder="name@example.com" required
+                 {% if form.email.errors %}aria-invalid="true" aria-describedby="hc-email-err"{% endif %}>
+          {% if form.email.errors %}<p class="hc-err" id="hc-email-err"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>{{ form.email.errors.0 }}</p>{% endif %}
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="hc-field">
+        <label for="hc-topic">What is it about?</label>
+        <select class="input select {% if form.topic.errors %}error{% endif %}" id="hc-topic" name="topic" required>
+          {% for value, label in form.fields.topic.choices %}
+            <option value="{{ value }}" {% if form.topic.value == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        {% if form.topic.errors %}<p class="hc-err"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>{{ form.topic.errors.0 }}</p>{% endif %}
+      </div>
+
+      <div class="hc-field">
+        <label for="hc-message">Your message</label>
+        <textarea class="input textarea {% if form.message.errors %}error{% endif %}" id="hc-message" name="message" rows="5" maxlength="3000" required
+                  placeholder="What were you trying to do, and what happened?"
+                  {% if form.message.errors %}aria-invalid="true" aria-describedby="hc-message-err"{% endif %}>{{ form.message.value|default:'' }}</textarea>
+        {% if form.message.errors %}<p class="hc-err" id="hc-message-err"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>{{ form.message.errors.0 }}</p>{% endif %}
+      </div>
+
+      <div class="hc-trap" aria-hidden="true">
+        <label for="hc-website">Leave this empty</label>
+        <input id="hc-website" name="website" tabindex="-1" autocomplete="off">
+      </div>
+
+      <button type="submit" class="btn btn-primary hc-send"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Send message</button>
+    </form>
+    {% endif %}
+  </section>
+</div>
+
+<script>
+(function () {
+  var root = document.getElementById('hc');
+  var input = document.getElementById('hc-q');
+  var clearBtn = document.getElementById('hc-clear');
+  var status = document.getElementById('hc-status');
+  var empty = document.getElementById('hc-empty');
+  var browse = root.querySelectorAll('[data-hc-browse]');
+  var sections = root.querySelectorAll('.hc-cat');
+  var items = Array.prototype.map.call(root.querySelectorAll('.hc-q'), function (el) {
+    return {
+      el: el, label: el.querySelector('.hc-q-text'), text: el.dataset.q,
+      q: norm(el.dataset.q), k: norm(el.dataset.k), a: norm(el.dataset.a),
+      popular: el.dataset.popular === '1'
+    };
+  });
+  items.forEach(function (it) { it.words = (it.q + ' ' + it.k).split(' '); });
+
+  // Edit distance, used only to suggest questions for misspelled words ("pasword")
+  function close(a, b) {
+    if (Math.abs(a.length - b.length) > 2) return false;
+    var prev = [], cur, i, j;
+    for (j = 0; j <= b.length; j++) prev[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      cur = [i];
+      for (j = 1; j <= b.length; j++)
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return prev[b.length] <= (a.length >= 7 ? 2 : 1);
+  }
+  function fuzzy(it, words) {
+    return words.reduce(function (n, w) {
+      return n + (w.length >= 4 && it.words.some(function (x) { return x.length >= 4 && close(w, x); }) ? 3 : 0);
+    }, 0);
+  }
+
+  // Lowercase, strip accents and punctuation so "Sta. María" matches "sta maria"
+  function norm(s) {
+    return (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+  function esc(s) { return s.replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+
+  // Score one FAQ against the query words. Words in the question count most.
+  function score(it, words, needAll) {
+    var total = 0, hits = 0;
+    words.forEach(function (w) {
+      var s = (it.q.indexOf(w) > -1 ? 4 : 0) + (it.k.indexOf(w) > -1 ? 2 : 0) + (it.a.indexOf(w) > -1 ? 1 : 0);
+      if (s) { hits++; total += s; }
+    });
+    if (needAll ? hits < words.length : hits === 0) return 0;
+    return total;
+  }
+
+  function highlight(it, words) {
+    if (!words.length) { it.label.textContent = it.text; return; }
+    var html = esc(it.text);
+    words.filter(function (w) { return w.length > 1; }).forEach(function (w) {
+      html = html.replace(new RegExp('(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')(?![^<]*>)', 'gi'), '<mark>$1</mark>');
+    });
+    it.label.innerHTML = html;
+  }
+
+  function linkList(list, ul) {
+    ul.innerHTML = list.map(function (it) {
+      return '<li><a href="#' + it.el.id + '">' + esc(it.text) + '</a></li>';
+    }).join('');
+  }
+
+  function run() {
+    var raw = input.value.trim();
+    var words = norm(raw).split(' ').filter(Boolean);
+    clearBtn.hidden = !raw;
+    var url = new URL(location.href);
+    if (raw) url.searchParams.set('q', raw); else url.searchParams.delete('q');
+    history.replaceState(null, '', url.pathname + url.search + url.hash);
+
+    if (!words.length) {
+      items.forEach(function (it) { it.el.hidden = false; highlight(it, []); });
+      sections.forEach(function (s) { s.hidden = false; });
+      browse.forEach(function (b) { b.hidden = false; });
+      empty.hidden = true; status.textContent = '';
+      return;
+    }
+
+    var matches = 0;
+    items.forEach(function (it) {
+      var ok = score(it, words, true) > 0;
+      it.el.hidden = !ok;
+      if (ok) { matches++; highlight(it, words); }
+    });
+    sections.forEach(function (s) { s.hidden = !s.querySelector('.hc-q:not([hidden])'); });
+    browse.forEach(function (b) { b.hidden = true; });
+
+    if (matches) {
+      empty.hidden = true;
+      status.textContent = matches + (matches === 1 ? ' answer' : ' answers') + ' for “' + raw + '”';
+      if (matches === 1) items.filter(function (it) { return !it.el.hidden; })[0].el.open = true;
+    } else {
+      // Nothing matches every word: suggest questions that match any of them, else popular ones
+      var near = items.map(function (it) { return { it: it, s: score(it, words.filter(function (w) { return w.length > 2; }), false) + fuzzy(it, words) }; })
+        .filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; })
+        .slice(0, 4).map(function (x) { return x.it; });
+      var list = near.length ? near : items.filter(function (it) { return it.popular; }).slice(0, 4);
+      document.getElementById('hc-suggest-label').textContent = near.length ? 'Related questions:' : 'Popular questions:';
+      linkList(list, document.getElementById('hc-suggest'));
+      document.getElementById('hc-empty-title').textContent = 'No answers for \u201c' + raw + '\u201d';
+      empty.hidden = false;
+      status.textContent = 'No answers found';
+    }
+  }
+
+  var t;
+  input.addEventListener('input', function () { clearTimeout(t); t = setTimeout(run, 120); });
+  input.addEventListener('keydown', function (e) { if (e.key === 'Escape' && input.value) { input.value = ''; run(); } });
+  clearBtn.addEventListener('click', function () { input.value = ''; run(); input.focus(); });
+
+  // Open a question from a link (#faq-12), even if a search is hiding it
+  function openFaq(id) {
+    var el = document.getElementById(id);
+    if (!el || !el.classList.contains('hc-q')) return;
+    if (el.hidden) { input.value = ''; run(); }
+    el.open = true;
+    el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    el.querySelector('summary').focus({ preventScroll: true });
+  }
+  root.addEventListener('click', function (e) {
+    var a = e.target.closest('a[href^="#faq-"]');
+    if (!a) return;
+    e.preventDefault();
+    history.replaceState(null, '', a.getAttribute('href'));
+    openFaq(a.getAttribute('href').slice(1));
+  });
+  addEventListener('hashchange', function () { if (location.hash.indexOf('#faq-') === 0) openFaq(location.hash.slice(1)); });
+
+  if (input.value) run();
+  if (location.hash.indexOf('#faq-') === 0) openFaq(location.hash.slice(1));
+  var sent = document.getElementById('hc-sent');
+  if (sent) sent.focus();
+})();
+</script>

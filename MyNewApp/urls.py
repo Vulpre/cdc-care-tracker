@@ -7,6 +7,7 @@ urlpatterns = [
     path('', views.landing, name='landing'),
     path('login/', views.index, name='index'),  # name kept as 'index' so existing links/redirects still work
     path('register/', views.register_view, name='register'),
+    path('help/', views.help_view, name='help'),
     path('logout/', views.logout_view, name='logout'),
 
     # Email verification (OTP)

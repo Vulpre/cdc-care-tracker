@@ -65,6 +65,67 @@ class EmailVerification(models.Model):
         return f"Email verification for {self.user.username}"
 
 
+# ── Help Center (FAQ + support requests) ─────────────────────
+# All FAQ content lives in these tables and is edited in the Django admin.
+# The starting set of questions is loaded by migration 0012.
+class FAQCategory(models.Model):
+    name        = models.CharField(max_length=80)
+    slug        = models.SlugField(max_length=80, unique=True,
+                                   help_text='Used in links, e.g. /help/#attendance. Avoid changing it once published.')
+    icon        = models.CharField(max_length=40, default='fa-circle-question',
+                                   help_text='Font Awesome icon name, e.g. fa-clipboard-user')
+    description = models.CharField(max_length=200, blank=True)
+    order       = models.PositiveSmallIntegerField(default=0, help_text='Lower numbers show first.')
+
+    class Meta:
+        ordering = ['order', 'name']
+        verbose_name = 'FAQ category'
+        verbose_name_plural = 'FAQ categories'
+
+    def __str__(self):
+        return self.name
+
+
+class FAQ(models.Model):
+    category     = models.ForeignKey(FAQCategory, on_delete=models.CASCADE, related_name='faqs')
+    question     = models.CharField(max_length=200)
+    answer       = models.TextField(help_text='Plain text. Leave a blank line between paragraphs.')
+    keywords     = models.CharField(max_length=200, blank=True,
+                                    help_text='Extra words people might search for, separated by spaces or commas.')
+    related      = models.ManyToManyField('self', blank=True, symmetrical=False,
+                                          help_text='Shown under the answer. If empty, other questions from the same category are shown.')
+    is_popular   = models.BooleanField(default=False, help_text='Show under "Popular questions" and as suggestions.')
+    is_published = models.BooleanField(default=True)
+    order        = models.PositiveSmallIntegerField(default=0, help_text='Lower numbers show first within the category.')
+    updated_at   = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['category__order', 'order', 'id']
+        verbose_name = 'FAQ'
+        verbose_name_plural = 'FAQs'
+
+    def __str__(self):
+        return self.question
+
+
+class SupportRequest(models.Model):
+    """A "Contact support" message from the Help Center. Admins are also emailed."""
+    user       = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='support_requests')
+    name       = models.CharField(max_length=150)
+    email      = models.EmailField()
+    topic      = models.CharField(max_length=80)
+    message    = models.TextField()
+    page       = models.CharField(max_length=200, blank=True, help_text='The page the person came from, if known.')
+    is_resolved = models.BooleanField(default=False)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['is_resolved', '-created_at']
+
+    def __str__(self):
+        return f'{self.topic} — {self.name}'
+
+
 # ── Child Model ──────────────────────────────────────────────
 class Child(models.Model):
     first_name    = models.CharField(max_length=100)
