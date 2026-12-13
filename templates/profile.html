@@ -89,6 +89,11 @@
 .input.is-invalid {
   border-color: var(--alert);
 }
+.form-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
 .info-card-title {
   font-size: 12px;
   font-weight: 700;
@@ -121,7 +126,7 @@
 }
 
 @media (max-width: 768px) {
-  .profile-grid { grid-template-columns: 1fr; }
+  .profile-grid, .form-row-2 { grid-template-columns: 1fr; }
   .profile-hero { padding: 22px; }
   .profile-hero-name { font-size: 20px; }
 }
@@ -186,37 +191,104 @@
 
   <div class="profile-stack">
     <div class="info-card">
-      <div class="info-card-title"><i class="fa-solid fa-user-pen"></i> Customize Username</div>
+      <div class="info-card-title"><i class="fa-solid fa-user-pen"></i> Edit Profile</div>
       <form method="POST" action="{% url 'profile' %}" novalidate>
         {% csrf_token %}
-        <div class="field-group" style="margin-bottom: 14px;">
+        <div class="form-row-2">
+          <div class="field-group">
+            <label class="field-label" for="id_first_name">First Name</label>
+            <input
+              type="text"
+              name="first_name"
+              id="id_first_name"
+              class="input {% if profile_form.first_name.errors %}is-invalid{% endif %}"
+              value="{{ profile_form.first_name.value|default:'' }}"
+              placeholder="First Name"
+              minlength="2"
+              maxlength="50"
+              autocomplete="given-name"
+              {% if profile_form.first_name.errors %}aria-invalid="true" aria-describedby="err-first_name"{% endif %}
+              required>
+            {% if profile_form.first_name.errors %}
+              <p class="field-error" id="err-first_name" role="alert">
+                <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                {{ profile_form.first_name.errors.0 }}
+              </p>
+            {% endif %}
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="id_last_name">Last Name</label>
+            <input
+              type="text"
+              name="last_name"
+              id="id_last_name"
+              class="input {% if profile_form.last_name.errors %}is-invalid{% endif %}"
+              value="{{ profile_form.last_name.value|default:'' }}"
+              placeholder="Last Name"
+              minlength="2"
+              maxlength="50"
+              autocomplete="family-name"
+              {% if profile_form.last_name.errors %}aria-invalid="true" aria-describedby="err-last_name"{% endif %}
+              required>
+            {% if profile_form.last_name.errors %}
+              <p class="field-error" id="err-last_name" role="alert">
+                <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                {{ profile_form.last_name.errors.0 }}
+              </p>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="field-group">
           <label class="field-label" for="id_username">Username</label>
           <input
             type="text"
             name="username"
             id="id_username"
-            class="input mono-val {% if username_form.username.errors %}is-invalid{% endif %}"
-            value="{{ username_form.username.value|default:'' }}"
+            class="input mono-val {% if profile_form.username.errors %}is-invalid{% endif %}"
+            value="{{ profile_form.username.value|default:'' }}"
             placeholder="Choose a username"
             minlength="3"
             maxlength="150"
             autocomplete="username"
             autocapitalize="none"
             spellcheck="false"
-            {% if username_form.username.errors %}aria-invalid="true" aria-describedby="err-username"{% else %}aria-describedby="hint-username"{% endif %}
+            {% if profile_form.username.errors %}aria-invalid="true" aria-describedby="err-username"{% else %}aria-describedby="hint-username"{% endif %}
             required>
-          {% if username_form.username.errors %}
+          {% if profile_form.username.errors %}
             <p class="field-error" id="err-username" role="alert">
               <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
-              {{ username_form.username.errors.0 }}
+              {{ profile_form.username.errors.0 }}
             </p>
           {% endif %}
           <p class="field-hint" id="hint-username">
-            3–150 characters. Letters, numbers, and @/./+/-/_ only. You'll use this username to log in.
+            3–150 characters. Letters, numbers, and @/./+/-/_ only. Used when logging in.
           </p>
         </div>
-        <button type="submit" class="btn btn-primary btn-full" data-loading-text="Updating…">
-          <i class="fa-solid fa-check" aria-hidden="true"></i> Save Username
+
+        <div class="field-group" style="margin-bottom: 16px;">
+          <label class="field-label" for="id_email">Email Address</label>
+          <input
+            type="email"
+            name="email"
+            id="id_email"
+            class="input {% if profile_form.email.errors %}is-invalid{% endif %}"
+            value="{{ profile_form.email.value|default:'' }}"
+            placeholder="name@example.com"
+            autocomplete="email"
+            {% if profile_form.email.errors %}aria-invalid="true" aria-describedby="err-email"{% endif %}
+            required>
+          {% if profile_form.email.errors %}
+            <p class="field-error" id="err-email" role="alert">
+              <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+              {{ profile_form.email.errors.0 }}
+            </p>
+          {% endif %}
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full" data-loading-text="Saving…">
+          <i class="fa-solid fa-check" aria-hidden="true"></i> Save Profile Changes
         </button>
       </form>
     </div>

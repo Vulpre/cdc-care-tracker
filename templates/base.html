@@ -42,7 +42,8 @@
   --shadow-2:0 2px 4px rgba(18,61,49,.06), 0 18px 40px rgba(18,61,49,.14);
   --ease-out:cubic-bezier(.2,.7,.2,1);
 }
-*{box-sizing:border-box;}
+*{box-sizing:border-box; scrollbar-width:none; -ms-overflow-style:none;}
+*::-webkit-scrollbar{display:none;}
 html,body{margin:0;padding:0; height:100vh; height:100dvh; overflow:hidden;}
 body{
   font-family:var(--font-body); font-size:var(--fs-md); color:var(--ink);
@@ -134,7 +135,7 @@ input, textarea, select, button{ font:inherit; }
 
 .content-scroll{
   flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain;
-  padding:var(--s6) 40px var(--s7); min-height:0; scrollbar-gutter:stable;
+  padding:var(--s6) 40px var(--s7); min-height:0;
 }
 .content-inner{ max-width:1200px; margin:0 auto; width:100%; }
 

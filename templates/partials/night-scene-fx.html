@@ -1,0 +1,108 @@
+<script>
+(function () {
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+  // ── Fireflies: WebGL points drifting over the night landscape, scattering from the pointer ──
+  (function fireflies() {
+    var cv = document.getElementById('fx');
+    var gl = cv && cv.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: false });
+    if (!gl) return;
+    var N = innerWidth < 721 ? 220 : 520;
+    var vs = 'attribute vec2 aPos; attribute float aSeed; uniform float uTime; uniform vec2 uRes; uniform vec2 uCursor; uniform float uDpr; varying float vA; varying float vS;' +
+      'void main(){ float t=uTime*.00028; vec2 p=aPos;' +
+      ' p.x+=sin(t*5.+aSeed*40.)*.03+sin(t*2.1+aSeed*13.)*.035; p.y+=cos(t*4.2+aSeed*27.)*.035;' +
+      ' vec2 px=p*uRes; vec2 d=px-uCursor; float dist=length(d);' +
+      ' px+=normalize(d+.0001)*(1.-smoothstep(0.,180.,dist))*60.;' +
+      ' vec2 clip=px/uRes*2.-1.; gl_Position=vec4(clip.x,-clip.y,0.,1.);' +
+      ' vA=.35+.65*(.5+.5*sin(uTime*.002*(.5+aSeed)+aSeed*60.)); vS=aSeed;' +
+      ' gl_PointSize=(1.5+aSeed*3.5)*uDpr; }';
+    var fs = 'precision mediump float; varying float vA; varying float vS;' +
+      'void main(){ float d=length(gl_PointCoord-.5); float a=smoothstep(.5,0.,d);' +
+      ' vec3 c=mix(vec3(.91,.64,.24),vec3(.98,.95,.86),step(.7,vS)); gl_FragColor=vec4(c,a*vA); }';
+    function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+    var prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+    gl.useProgram(prog);
+    var data = new Float32Array(N * 3);
+    for (var k = 0; k < N; k++) { data[k*3] = Math.random(); data[k*3+1] = .05 + Math.random() * .7; data[k*3+2] = Math.random(); }
+    var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    var aPos = gl.getAttribLocation(prog, 'aPos'), aSeed = gl.getAttribLocation(prog, 'aSeed');
+    gl.enableVertexAttribArray(aPos); gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 12, 0);
+    gl.enableVertexAttribArray(aSeed); gl.vertexAttribPointer(aSeed, 1, gl.FLOAT, false, 12, 8);
+    var uTime = gl.getUniformLocation(prog, 'uTime'), uRes = gl.getUniformLocation(prog, 'uRes'),
+        uCursor = gl.getUniformLocation(prog, 'uCursor'), uDpr = gl.getUniformLocation(prog, 'uDpr');
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+    var dpr = Math.min(devicePixelRatio || 1, 2), w = 0, h = 0;
+    var cur = { x: -999, y: -999 }, aim = { x: -999, y: -999 };
+    function size() {
+      w = cv.clientWidth; h = cv.clientHeight;
+      cv.width = w * dpr; cv.height = h * dpr; gl.viewport(0, 0, cv.width, cv.height);
+    }
+    size(); addEventListener('resize', size);
+    addEventListener('pointermove', function (e) {
+      var r = cv.getBoundingClientRect(); aim.x = e.clientX - r.left; aim.y = e.clientY - r.top;
+    });
+    document.addEventListener('pointerleave', function () { aim.x = aim.y = -999; });
+    function draw(t) {
+      cur.x += (aim.x - cur.x) * .08; cur.y += (aim.y - cur.y) * .08;
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform1f(uTime, t); gl.uniform2f(uRes, w, h); gl.uniform2f(uCursor, cur.x, cur.y); gl.uniform1f(uDpr, dpr);
+      gl.drawArrays(gl.POINTS, 0, N);
+    }
+    if (reduce) { draw(0); return; }
+    var visible = true, raf = 0;
+    function loop(t) { draw(t); raf = requestAnimationFrame(loop); }
+    function sync() { cancelAnimationFrame(raf); if (visible && !document.hidden) raf = requestAnimationFrame(loop); }
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { visible = e[0].isIntersecting; sync(); }).observe(cv);
+    document.addEventListener('visibilitychange', sync); sync();
+  })();
+
+  // ── Landscape layers shift by depth with pointer and (when a hero exists) scroll ──
+  var heroEl = document.querySelector('.hero');
+  var layers = document.querySelectorAll('.layer');
+  if (!reduce && layers.length) {
+    var px = 0, py = 0, tx = 0, ty = 0, scrollShift = 0, scrollCur = 0;
+    var sceneVisible = true, layerRaf = 0;
+    function updateScrollShift() {
+      if (!heroEl) return;
+      var h = heroEl.offsetHeight || innerHeight;
+      scrollShift = Math.min(1, Math.max(0, scrollY / h));
+    }
+    function tickLayers() {
+      px += (tx - px) * .08;
+      py += (ty - py) * .08;
+      scrollCur += (scrollShift - scrollCur) * .18;
+      var settled = Math.abs(tx - px) < .0008 && Math.abs(ty - py) < .0008 && Math.abs(scrollShift - scrollCur) < .0008;
+      if (settled) { px = tx; py = ty; scrollCur = scrollShift; }
+      layers.forEach(function (l) {
+        var d = parseFloat(l.dataset.depth) || 0;
+        var lx = -px * d;
+        var ly = -py * d * .5 + scrollCur * d * 1.4;
+        l.style.transform = 'translate(' + lx.toFixed(1) + 'px,' + ly.toFixed(1) + 'px)';
+      });
+      if (!settled && sceneVisible && !document.hidden) layerRaf = requestAnimationFrame(tickLayers);
+      else layerRaf = 0;
+    }
+    function syncLayers() {
+      updateScrollShift();
+      if (sceneVisible && !document.hidden && !layerRaf) layerRaf = requestAnimationFrame(tickLayers);
+    }
+    if (heroEl) addEventListener('scroll', syncLayers, { passive: true });
+    if (fine) {
+      addEventListener('pointermove', function (e) {
+        tx = e.clientX / innerWidth - .5;
+        ty = e.clientY / innerHeight - .5;
+        syncLayers();
+      });
+    }
+    if ('IntersectionObserver' in window && heroEl) {
+      new IntersectionObserver(function (e) { sceneVisible = e[0].isIntersecting; syncLayers(); }).observe(heroEl);
+    }
+    document.addEventListener('visibilitychange', syncLayers);
+    syncLayers();
+  }
+})();
+</script>

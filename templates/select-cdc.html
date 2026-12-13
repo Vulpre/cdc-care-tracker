@@ -11,7 +11,8 @@
   --app-bg:#FAF8F3; --ink:#1E2A26; --ink-soft:#5B655F; --primary:#1C4F40; --accent:#E8A33D; --line:#D8D3C4;
   --font-display:'Fraunces',serif; --font-body:'IBM Plex Sans',sans-serif;
 }
-*{box-sizing:border-box;}
+*{box-sizing:border-box; scrollbar-width:none; -ms-overflow-style:none;}
+*::-webkit-scrollbar{display:none;}
 html,body{margin:0;padding:0; height:100%;}
 body{ font-family:var(--font-body); color:var(--ink); background:var(--app-bg); display:flex; align-items:center; justify-content:center; padding:20px; }
 a{ all:unset; box-sizing:border-box; cursor:pointer; }

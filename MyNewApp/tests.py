@@ -580,7 +580,7 @@ class SystemAdminSuperuserTestCase(TestCase):
         self.assertNotContains(worker_dir, 'Sofia Ramos')
 
 
-class UsernameCustomizationTestCase(TestCase):
+class ProfileCustomizationTestCase(TestCase):
     def setUp(self):
         self.client = Client()
         self.user = User.objects.create_user(
@@ -599,22 +599,49 @@ class UsernameCustomizationTestCase(TestCase):
         )
         self.client.force_login(self.user)
 
-    def test_profile_renders_customize_username_form(self):
+    def _payload(self, **overrides):
+        data = {
+            'first_name': self.user.first_name,
+            'last_name': self.user.last_name,
+            'username': self.user.username,
+            'email': self.user.email,
+        }
+        data.update(overrides)
+        return data
+
+    def test_profile_renders_edit_profile_form(self):
         resp = self.client.get(reverse('profile'))
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, 'Customize Username')
+        self.assertContains(resp, 'Edit Profile')
+        self.assertContains(resp, 'value="Ana"')
+        self.assertContains(resp, 'value="Santos"')
         self.assertContains(resp, 'value="ana_santos"')
+        self.assertContains(resp, 'value="ana@example.com"')
 
-    def test_user_can_customize_username_and_login_with_new_username(self):
-        resp = self.client.post(reverse('profile'), {'username': '  teacher.ana2026  '}, follow=True)
+    def test_user_can_customize_all_profile_fields_and_login_with_new_credentials(self):
+        resp = self.client.post(reverse('profile'), {
+            'first_name': '  Anita  ',
+            'last_name': '  Villanueva  ',
+            'username': '  teacher.anita  ',
+            'email': '  ANITA.V@example.com  ',
+        }, follow=True)
         self.assertRedirects(resp, reverse('profile'))
         self.user.refresh_from_db()
-        self.assertEqual(self.user.username, 'teacher.ana2026')
-        self.assertContains(resp, 'teacher.ana2026')
-        # User stays authenticated after changing username
+        self.assertEqual(self.user.first_name, 'Anita')
+        self.assertEqual(self.user.last_name, 'Villanueva')
+        self.assertEqual(self.user.username, 'teacher.anita')
+        self.assertEqual(self.user.email, 'anita.v@example.com')
+        self.assertContains(resp, 'Anita Villanueva')
+        self.assertContains(resp, 'teacher.anita')
+        self.assertContains(resp, 'anita.v@example.com')
+        # User stays authenticated after updating profile
         self.assertEqual(int(self.client.session['_auth_user_id']), self.user.pk)
 
-        # Logging out and back in works with the new username, not the old one
+        # Dashboard reflects updated first name
+        dash = self.client.get(reverse('dashboard'))
+        self.assertContains(dash, 'Anita.')
+
+        # Logging out and back in works with the new username and new email, not the old username
         self.client.logout()
         old_login = self.client.post(reverse('index'), {
             'username': 'ana_santos',
@@ -624,39 +651,59 @@ class UsernameCustomizationTestCase(TestCase):
         self.assertContains(old_login, 'Incorrect username or password')
 
         new_login = self.client.post(reverse('index'), {
-            'username': 'teacher.ana2026',
+            'username': 'teacher.anita',
             'password': 'StrongPassword2026!',
         })
         self.assertRedirects(new_login, reverse('dashboard'), fetch_redirect_response=False)
 
-    def test_user_can_change_own_username_casing(self):
-        resp = self.client.post(reverse('profile'), {'username': 'Ana_Santos'})
+        self.client.logout()
+        email_login = self.client.post(reverse('index'), {
+            'username': 'anita.v@example.com',
+            'password': 'StrongPassword2026!',
+        })
+        self.assertRedirects(email_login, reverse('dashboard'), fetch_redirect_response=False)
+
+    def test_user_can_change_own_username_casing_and_keep_own_email(self):
+        resp = self.client.post(reverse('profile'), self._payload(username='Ana_Santos'))
         self.assertRedirects(resp, reverse('profile'))
         self.user.refresh_from_db()
         self.assertEqual(self.user.username, 'Ana_Santos')
 
-    def test_duplicate_username_is_rejected_case_insensitively(self):
-        resp = self.client.post(reverse('profile'), {'username': 'MARCO_REYES'})
-        self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, 'This username is already taken. Please choose another.')
+    def test_duplicate_username_or_email_is_rejected_case_insensitively(self):
+        dup_username = self.client.post(reverse('profile'), self._payload(username='MARCO_REYES'))
+        self.assertEqual(dup_username.status_code, 200)
+        self.assertContains(dup_username, 'This username is already taken. Please choose another.')
+
+        dup_email = self.client.post(reverse('profile'), self._payload(email='MARCO@example.com'))
+        self.assertEqual(dup_email.status_code, 200)
+        self.assertContains(dup_email, 'An account with this email address already exists.')
+
         self.user.refresh_from_db()
         self.assertEqual(self.user.username, 'ana_santos')
+        self.assertEqual(self.user.email, 'ana@example.com')
 
-    def test_invalid_or_short_username_is_rejected(self):
-        short_resp = self.client.post(reverse('profile'), {'username': 'ab'})
-        self.assertEqual(short_resp.status_code, 200)
-        self.assertContains(short_resp, 'Username must be at least 3 characters long.')
+    def test_invalid_profile_fields_are_rejected(self):
+        short_name = self.client.post(reverse('profile'), self._payload(first_name='A', last_name='B'))
+        self.assertEqual(short_name.status_code, 200)
+        self.assertContains(short_name, 'First name must be at least 2 characters.')
+        self.assertContains(short_name, 'Last name must be at least 2 characters.')
 
-        bad_chars_resp = self.client.post(reverse('profile'), {'username': 'bad name!'})
-        self.assertEqual(bad_chars_resp.status_code, 200)
-        self.assertContains(bad_chars_resp, 'Username can only contain letters, numbers, and @/./+/-/_ characters.')
+        short_user = self.client.post(reverse('profile'), self._payload(username='ab'))
+        self.assertEqual(short_user.status_code, 200)
+        self.assertContains(short_user, 'Username must be at least 3 characters long.')
+
+        bad_chars = self.client.post(reverse('profile'), self._payload(username='bad name!'))
+        self.assertEqual(bad_chars.status_code, 200)
+        self.assertContains(bad_chars, 'Username can only contain letters, numbers, and @/./+/-/_ characters.')
 
         self.user.refresh_from_db()
+        self.assertEqual(self.user.first_name, 'Ana')
+        self.assertEqual(self.user.last_name, 'Santos')
         self.assertEqual(self.user.username, 'ana_santos')
 
     def test_profile_requires_authentication(self):
         self.client.logout()
-        resp = self.client.post(reverse('profile'), {'username': 'someone_else'})
+        resp = self.client.post(reverse('profile'), self._payload(username='someone_else'))
         self.assertEqual(resp.status_code, 302)
         self.assertIn(reverse('index'), resp.url)
 

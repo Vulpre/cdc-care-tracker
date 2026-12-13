@@ -24,6 +24,25 @@ def validate_custom_username(username, exclude_user_id=None):
     return username
 
 
+def validate_custom_email(email, exclude_user_id=None):
+    """Normalize and check case-insensitive email uniqueness."""
+    email = (email or '').strip().lower()
+    qs = User.objects.using('default').filter(email__iexact=email)
+    if exclude_user_id is not None:
+        qs = qs.exclude(pk=exclude_user_id)
+    if qs.exists():
+        raise ValidationError('An account with this email address already exists.')
+    return email
+
+
+def validate_name_part(value, field_label):
+    """Trim and enforce minimum length for first/last names."""
+    value = (value or '').strip()
+    if len(value) < 2:
+        raise ValidationError(f'{field_label} must be at least 2 characters.')
+    return value
+
+
 class RegistrationForm(forms.Form):
     field_office = forms.ChoiceField(
         choices=FIELD_OFFICE_CHOICES,
@@ -87,25 +106,16 @@ class RegistrationForm(forms.Form):
     )
 
     def clean_first_name(self):
-        first_name = self.cleaned_data.get('first_name', '').strip()
-        if len(first_name) < 2:
-            raise ValidationError('First name must be at least 2 characters.')
-        return first_name
+        return validate_name_part(self.cleaned_data.get('first_name', ''), 'First name')
 
     def clean_last_name(self):
-        last_name = self.cleaned_data.get('last_name', '').strip()
-        if len(last_name) < 2:
-            raise ValidationError('Last name must be at least 2 characters.')
-        return last_name
+        return validate_name_part(self.cleaned_data.get('last_name', ''), 'Last name')
 
     def clean_username(self):
         return validate_custom_username(self.cleaned_data.get('username', ''))
 
     def clean_email(self):
-        email = self.cleaned_data.get('email', '').strip().lower()
-        if User.objects.filter(email__iexact=email).exists():
-            raise ValidationError('An account with this email address already exists.')
-        return email
+        return validate_custom_email(self.cleaned_data.get('email', ''))
 
     def clean(self):
         cleaned_data = super().clean()
@@ -219,10 +229,7 @@ class AdminCreateUserForm(forms.Form):
         return validate_custom_username(self.cleaned_data.get('username', ''))
 
     def clean_email(self):
-        email = self.cleaned_data.get('email', '').strip().lower()
-        if User.objects.filter(email__iexact=email).exists():
-            raise ValidationError('An account with this email already exists.')
-        return email
+        return validate_custom_email(self.cleaned_data.get('email', ''))
 
     def clean_password(self):
         password = self.cleaned_data.get('password', '')
@@ -255,8 +262,28 @@ class AdminCreateUserForm(forms.Form):
         return user
 
 
-class UsernameUpdateForm(forms.Form):
-    """Allows an authenticated user to customize their own username."""
+class ProfileUpdateForm(forms.Form):
+    """Allows an authenticated user to customize their name, username, and email."""
+    first_name = forms.CharField(
+        max_length=50,
+        required=True,
+        widget=forms.TextInput(attrs={
+            'class': 'input',
+            'placeholder': 'First Name',
+            'autocomplete': 'given-name',
+        }),
+        label='First Name',
+    )
+    last_name = forms.CharField(
+        max_length=50,
+        required=True,
+        widget=forms.TextInput(attrs={
+            'class': 'input',
+            'placeholder': 'Last Name',
+            'autocomplete': 'family-name',
+        }),
+        label='Last Name',
+    )
     username = forms.CharField(
         max_length=150,
         required=True,
@@ -269,21 +296,50 @@ class UsernameUpdateForm(forms.Form):
         }),
         label='Username',
     )
+    email = forms.EmailField(
+        required=True,
+        widget=forms.EmailInput(attrs={
+            'class': 'input',
+            'placeholder': 'name@example.com',
+            'autocomplete': 'email',
+        }),
+        label='Email Address',
+    )
 
     def __init__(self, *args, user=None, **kwargs):
         self.user = user
         super().__init__(*args, **kwargs)
         if user is not None and not self.is_bound:
-            self.initial.setdefault('username', user.username)
+            self.initial.update({
+                'first_name': user.first_name,
+                'last_name': user.last_name,
+                'username': user.username,
+                'email': user.email,
+            })
+
+    def clean_first_name(self):
+        return validate_name_part(self.cleaned_data.get('first_name', ''), 'First name')
+
+    def clean_last_name(self):
+        return validate_name_part(self.cleaned_data.get('last_name', ''), 'Last name')
 
     def clean_username(self):
         exclude_id = self.user.pk if self.user is not None else None
         return validate_custom_username(self.cleaned_data.get('username', ''), exclude_user_id=exclude_id)
 
+    def clean_email(self):
+        exclude_id = self.user.pk if self.user is not None else None
+        return validate_custom_email(self.cleaned_data.get('email', ''), exclude_user_id=exclude_id)
+
     def save(self):
-        new_username = self.cleaned_data['username']
-        self.user.username = new_username
-        self.user.save(using='default', update_fields=['username'])
+        self.user.first_name = self.cleaned_data['first_name']
+        self.user.last_name = self.cleaned_data['last_name']
+        self.user.username = self.cleaned_data['username']
+        self.user.email = self.cleaned_data['email']
+        self.user.save(
+            using='default',
+            update_fields=['first_name', 'last_name', 'username', 'email'],
+        )
         return self.user
 
 

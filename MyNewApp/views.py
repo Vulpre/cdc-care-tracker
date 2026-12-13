@@ -12,7 +12,7 @@ from django.utils import timezone
 from django.db import DatabaseError, IntegrityError, OperationalError, ProgrammingError
 from django.db.models import Q
 from MyNewApp.models import Child, AboutMe, Attendance, Flag, EmailVerification, UserProfile, FIELD_OFFICE_CHOICES, FIELD_OFFICE_DB_MAP
-from MyNewApp.forms import ChildForm, RegistrationForm, AdminCreateUserForm, UsernameUpdateForm
+from MyNewApp.forms import ChildForm, RegistrationForm, AdminCreateUserForm, ProfileUpdateForm
 from MyNewApp.ml.predictor import predict_nutritional_status
 from MyNewApp import otp
 from MyNewApp.db_router import (
@@ -888,29 +888,31 @@ def profile(request):
             pass
 
     if request.method == 'POST':
-        username_form = UsernameUpdateForm(request.POST, user=request.user)
-        if username_form.is_valid():
-            old_username = request.user.username
-            new_username = username_form.cleaned_data['username']
-            if new_username == old_username:
-                messages.success(request, f'Your username is already "{new_username}".')
+        profile_form = ProfileUpdateForm(request.POST, user=request.user)
+        if profile_form.is_valid():
+            data = profile_form.cleaned_data
+            unchanged = (
+                data['first_name'] == request.user.first_name
+                and data['last_name'] == request.user.last_name
+                and data['username'] == request.user.username
+                and data['email'] == request.user.email
+            )
+            if unchanged:
+                messages.success(request, 'No changes were made to your profile.')
                 return redirect('profile')
             try:
-                username_form.save()
-                messages.success(
-                    request,
-                    f'Username updated from "{old_username}" to "{new_username}". Use "{new_username}" the next time you log in.',
-                )
+                profile_form.save()
+                messages.success(request, 'Your profile details have been updated.')
                 return redirect('profile')
             except IntegrityError:
-                username_form.add_error('username', 'This username is already taken. Please choose another.')
+                profile_form.add_error('username', 'This username or email is already in use. Please choose another.')
     else:
-        username_form = UsernameUpdateForm(user=request.user)
+        profile_form = ProfileUpdateForm(user=request.user)
 
     return render(request, 'profile.html', {
         'profile': profile_data,
         'field_office_label': field_office_label,
-        'username_form': username_form,
+        'profile_form': profile_form,
     })
 
 @login_required
