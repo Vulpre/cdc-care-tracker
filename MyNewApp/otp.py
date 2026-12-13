@@ -2,7 +2,8 @@
 Email verification with one-time codes (OTP).
 
 A new account is created inactive. `send_code` emails a 6-digit code;
-`check_code` activates the account when the right code is entered.
+`check_code` marks the email verified when the right code is entered.
+The account stays inactive until an admin approves it (see approval.py).
 """
 import math
 import secrets
@@ -61,7 +62,7 @@ def send_code(user):
 
 
 def check_code(user, code):
-    """Check a submitted code. On success, activate the user and drop the code."""
+    """Check a submitted code. On success, drop the code; the user stays inactive until approved."""
     v = EmailVerification.objects.filter(user=user).first()
     if not v:
         return MISSING
@@ -75,8 +76,6 @@ def check_code(user, code):
         v.save(update_fields=['attempts'])
         return TOO_MANY if v.attempts >= MAX_ATTEMPTS else WRONG
 
-    user.is_active = True
-    user.save(update_fields=['is_active'])
     v.delete()
     return OK
 

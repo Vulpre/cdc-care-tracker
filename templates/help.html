@@ -1,0 +1,11 @@
+{% extends base_template %}
+{# Logged in: inside the app shell (base.html). Visitors: inside the glass card (auth_base.html). #}
+
+{% block title %}Help &amp; support{% endblock %}
+{% block mobile_title %}Help &amp; support{% endblock %}
+{% block desktop_title %}Help &amp; support{% endblock %}
+{% block form_width %}full{% endblock %}
+
+{% block content %}
+{% include "partials/help-center.html" with dark=request.user.is_anonymous %}
+{% endblock %}

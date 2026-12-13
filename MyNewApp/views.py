@@ -1,6 +1,7 @@
 from datetime import date, datetime, timedelta
 import calendar
 from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
 from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
@@ -11,10 +12,10 @@ from django.contrib import messages
 from django.utils import timezone
 from django.db import DatabaseError, IntegrityError, OperationalError, ProgrammingError
 from django.db.models import Q
-from MyNewApp.models import Child, AboutMe, Attendance, Flag, EmailVerification, UserProfile, FIELD_OFFICE_CHOICES, FIELD_OFFICE_DB_MAP
-from MyNewApp.forms import ChildForm, RegistrationForm, AdminCreateUserForm, ProfileUpdateForm
+from MyNewApp.models import Child, AboutMe, Attendance, Flag, EmailVerification, UserProfile, FIELD_OFFICE_CHOICES, FIELD_OFFICE_DB_MAP, SupportRequest
+from MyNewApp.forms import ChildForm, RegistrationForm, AdminCreateUserForm, ProfileUpdateForm, SupportForm
 from MyNewApp.ml.predictor import predict_nutritional_status
-from MyNewApp import otp
+from MyNewApp import otp, approval, help_center
 from MyNewApp.db_router import (
     set_db_alias,
     get_office_definitions,
@@ -134,6 +135,49 @@ def landing(request):
     return render(request, 'landing.html', {'districts': districts})
 
 
+# ── HELP CENTER ──────────────────────────────────────────────
+
+SUPPORT_COOLDOWN_SECONDS = 60
+
+
+def help_view(request):
+    """Help Center: searchable FAQs plus a Contact support form. Open to everyone."""
+    page = (request.GET.get('from') or request.POST.get('page') or '')[:60]
+    user = request.user if request.user.is_authenticated else None
+    initial = {'name': user.get_full_name() or user.username, 'email': user.email} if user else {}
+
+    form = SupportForm(request.POST or None, initial=initial)
+    if request.method == 'POST':
+        last = request.session.get('support_sent_at', 0)
+        now = timezone.now().timestamp()
+        if form.is_valid() and form.cleaned_data['website']:
+            return redirect(f"{reverse('help')}?sent=1#contact")  # honeypot tripped: pretend it worked
+        if form.is_valid() and now - last < SUPPORT_COOLDOWN_SECONDS:
+            form.add_error(None, 'You just sent a message. Please wait a minute before sending another.')
+        elif form.is_valid():
+            d = form.cleaned_data
+            support = SupportRequest.objects.create(
+                user=user, name=d['name'], email=d['email'], topic=d['topic'],
+                message=d['message'], page=page)
+            help_center.notify_admins(request, support)
+            request.session['support_sent_at'] = now
+            return redirect(f"{reverse('help')}?sent=1#contact")
+
+    categories = help_center.load_categories()
+    topic = help_center.topic_for(page, categories)
+    shown = {f.pk for f in topic.items[:4]} if topic else set()  # don't repeat the "for this page" list
+    return render(request, 'help.html', {
+        'base_template': 'base.html' if user else 'auth_base.html',
+        'categories': categories,
+        'popular': [f for c in categories for f in c.items if f.is_popular and f.pk not in shown][:5],
+        'topic': topic,
+        'page': page,
+        'form': form,
+        'sent': request.GET.get('sent') == '1',
+        'query': request.GET.get('q', '')[:100],
+    })
+
+
 # ── LOGIN / LOGOUT / PASSWORD RESET ──────────────────────────
 
 def index(request):
@@ -176,6 +220,9 @@ def index(request):
                     otp.send_code(matched_user)
                 request.session[VERIFY_SESSION_KEY] = matched_user.pk
                 return redirect('verify_email')
+            elif approval.is_awaiting_approval(matched_user) and matched_user.check_password(password):
+                # Only after the right password, so this doesn't reveal which accounts exist.
+                error = "Your account is waiting for an administrator's approval. We'll email you once it's approved."
             else:
                 error = 'Incorrect username or password. Please try again.'
 
@@ -233,9 +280,9 @@ def verify_email(request):
             result = otp.check_code(user, code)
             if result == otp.OK:
                 request.session.pop(VERIFY_SESSION_KEY, None)
-                login(request, user, backend='django.contrib.auth.backends.ModelBackend')
-                messages.success(request, f"Welcome to CDC Care Tracker, {user.first_name}! Your email is verified and your account is ready.")
-                return redirect('dashboard')
+                approval.notify_admins(request, user)
+                request.session[PENDING_SESSION_KEY] = user.first_name or user.username
+                return redirect('account_pending')
             error = {
                 otp.WRONG:    "That code isn't right. Check the email and try again.",
                 otp.EXPIRED:  'That code has expired. Send a new code below.',
@@ -249,6 +296,17 @@ def verify_email(request):
         'resend_in': otp.seconds_until_resend(user),
         'ttl_minutes': int(otp.CODE_TTL.total_seconds() // 60),
     })
+
+
+PENDING_SESSION_KEY = 'pending_approval_name'
+
+
+def account_pending(request):
+    """Shown once after the email is verified: the account now needs an admin's approval."""
+    name = request.session.pop(PENDING_SESSION_KEY, None)
+    if name is None:
+        return redirect('index')
+    return render(request, 'account-pending.html', {'name': name})
 
 
 def resend_verification(request):

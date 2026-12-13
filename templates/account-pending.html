@@ -1,0 +1,11 @@
+{% extends "auth_base.html" %}
+
+{% block title %}Waiting for approval{% endblock %}
+
+{% block content %}
+<h1 class="page-title"><em>Thanks, {{ name }}.</em> You're almost in.</h1>
+<p class="page-sub">Your email is verified. An administrator now needs to approve your account before you can log in.</p>
+<p class="page-sub">We'll email you as soon as it's approved. You don't need to keep this page open.</p>
+
+<a href="{% url 'landing' %}" class="btn">Back to home</a>
+{% endblock %}
