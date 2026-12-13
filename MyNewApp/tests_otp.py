@@ -47,7 +47,7 @@ class EmailOTPTests(TestCase):
         self.assertNotIn('_auth_user_id', self.client.session)
         # The admin is told, with a link to the user in the admin
         self.assertEqual(mail.outbox[-1].to, ['boss@example.com'])
-        self.assertIn(f'/admin/auth/user/{user.pk}/change/', mail.outbox[-1].body)
+        self.assertIn(reverse('admin:auth_user_change', args=[user.pk]), mail.outbox[-1].body)
         self.assertContains(self.client.get(reverse('account_pending')), 'approve your account')
 
     def test_code_with_space_is_accepted(self):

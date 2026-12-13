@@ -72,7 +72,7 @@ class HelpCenterTests(TestCase):
         self.assertEqual((req.email, req.page, req.user), ('ana@example.com', 'index', None))
         self.assertEqual(mail.outbox[-1].to, ['boss@example.com'])
         self.assertEqual(mail.outbox[-1].reply_to, ['ana@example.com'])
-        self.assertIn(f'/admin/MyNewApp/supportrequest/{req.pk}/change/', mail.outbox[-1].body)
+        self.assertIn(reverse('admin:MyNewApp_supportrequest_change', args=[req.pk]), mail.outbox[-1].body)
         self.assertContains(self.client.get(reverse('help') + '?sent=1'), 'Message sent.')
 
     def test_logged_in_user_details_are_filled_in(self):
