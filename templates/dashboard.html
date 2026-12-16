@@ -226,6 +226,9 @@ a.row:hover .row-name{ color:var(--primary); text-decoration:underline; }
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <span class="chip chip-ok">{{ admin_stats.active_users }} / {{ admin_stats.total_users }} Active Users</span>
+      {% if admin_stats.pending_approvals %}
+        <a href="{% url 'admin_users' %}" class="chip chip-danger" style="text-decoration:none;"><i class="fa-solid fa-user-clock" aria-hidden="true"></i> {{ admin_stats.pending_approvals }} Awaiting Approval</a>
+      {% endif %}
       {% if admin_stats.pending_verifications %}
         <span class="chip chip-warn">{{ admin_stats.pending_verifications }} Pending OTP</span>
       {% endif %}

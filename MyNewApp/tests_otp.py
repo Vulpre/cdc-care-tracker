@@ -45,9 +45,9 @@ class EmailOTPTests(TestCase):
         self.assertFalse(user.is_active)  # not usable until an admin approves
         self.assertFalse(EmailVerification.objects.filter(user=user).exists())
         self.assertNotIn('_auth_user_id', self.client.session)
-        # The admin is told, with a link to the user in the admin
+        # The admin is told, with a link to the in-app Users & Offices console
         self.assertEqual(mail.outbox[-1].to, ['boss@example.com'])
-        self.assertIn(reverse('admin:auth_user_change', args=[user.pk]), mail.outbox[-1].body)
+        self.assertIn(reverse('admin_users'), mail.outbox[-1].body)
         self.assertContains(self.client.get(reverse('account_pending')), 'approve your account')
 
     def test_code_with_space_is_accepted(self):
@@ -95,6 +95,79 @@ class EmailOTPTests(TestCase):
                          {'action': 'approve_accounts', '_selected_action': [user.pk]})
         user.refresh_from_db()
         self.assertFalse(user.is_active)
+
+    def test_in_app_admin_approve_activates_and_emails(self):
+        user = self._verify()
+        User.objects.create_superuser('boss', 'boss@example.com', PASSWORD)
+        self.client.login(username='boss', password=PASSWORD)
+
+        console = self.client.get(reverse('admin_users'))
+        self.assertEqual(console.status_code, 200)
+        self.assertContains(console, 'Pending Account Approvals')
+        self.assertContains(console, 'Awaiting Approval')
+
+        resp = self.client.post(reverse('admin_users'), {
+            'action': 'approve_user',
+            'user_id': str(user.pk),
+        })
+        self.assertRedirects(resp, reverse('admin_users'))
+        user.refresh_from_db()
+        self.assertTrue(user.is_active)
+        self.assertEqual(mail.outbox[-1].to, ['maria@example.com'])
+        self.assertIn('approved', mail.outbox[-1].subject)
+
+        self.client.logout()
+        login_resp = self.client.post(reverse('index'), {'username': 'maria', 'password': PASSWORD})
+        self.assertRedirects(login_resp, '/dashboard/', fetch_redirect_response=False)
+
+    def test_in_app_approve_skips_unverified_accounts(self):
+        self.register()
+        user = User.objects.get(username='maria')
+        User.objects.create_superuser('boss', 'boss@example.com', PASSWORD)
+        self.client.login(username='boss', password=PASSWORD)
+        resp = self.client.post(reverse('admin_users'), {
+            'action': 'approve_user',
+            'user_id': str(user.pk),
+        })
+        self.assertRedirects(resp, reverse('admin_users'))
+        user.refresh_from_db()
+        self.assertFalse(user.is_active)
+
+    def test_in_app_reject_pending_account_removes_user(self):
+        user = self._verify()
+        User.objects.create_superuser('boss', 'boss@example.com', PASSWORD)
+        self.client.login(username='boss', password=PASSWORD)
+        resp = self.client.post(reverse('admin_users'), {
+            'action': 'reject_user',
+            'user_id': str(user.pk),
+        })
+        self.assertRedirects(resp, reverse('admin_users'))
+        self.assertFalse(User.objects.filter(pk=user.pk).exists())
+
+    def test_non_superuser_cannot_approve_or_reject(self):
+        pending = self._verify()
+        worker = User.objects.create_user('worker', 'worker@example.com', PASSWORD, is_active=True)
+        self.client.force_login(worker)
+        res_approve = self.client.post(reverse('admin_users'), {
+            'action': 'approve_user',
+            'user_id': str(pending.pk),
+        })
+        res_reject = self.client.post(reverse('admin_users'), {
+            'action': 'reject_user',
+            'user_id': str(pending.pk),
+        })
+        self.assertEqual(res_approve.status_code, 403)
+        self.assertEqual(res_reject.status_code, 403)
+        pending.refresh_from_db()
+        self.assertFalse(pending.is_active)
+
+    def test_dashboard_and_sidebar_show_pending_approval_count(self):
+        self._verify()
+        User.objects.create_superuser('boss', 'boss@example.com', PASSWORD)
+        self.client.login(username='boss', password=PASSWORD)
+        dash = self.client.get(reverse('dashboard'))
+        self.assertEqual(dash.status_code, 200)
+        self.assertContains(dash, '1 Awaiting Approval')
 
     def test_wrong_code_is_rejected_and_locks_after_max_attempts(self):
         self.register()

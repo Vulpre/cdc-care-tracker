@@ -306,7 +306,10 @@ input, textarea, select, button{ font:inherit; }
 
       {% if is_system_admin %}
         <div class="nav-group">Administration</div>
-        <a href="{% url 'admin_users' %}" class="nav-link {% if '/manage/users' in request.path %}active{% endif %}"><i class="fa-solid fa-users-gear" aria-hidden="true"></i> Users &amp; Offices</a>
+        <a href="{% url 'admin_users' %}" class="nav-link {% if '/manage/users' in request.path %}active{% endif %}">
+          <i class="fa-solid fa-users-gear" aria-hidden="true"></i> Users &amp; Offices
+          {% if pending_approval_count %}<span class="badge" style="margin-left:auto;">{{ pending_approval_count }}</span>{% endif %}
+        </a>
         <a href="{{ admin_portal_url }}" class="nav-link"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Django Admin</a>
       {% endif %}
     </nav>

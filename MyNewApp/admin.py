@@ -29,13 +29,10 @@ class UserAdmin(BaseUserAdmin):
     def approve_accounts(self, request, queryset):
         approved = skipped = 0
         for user in queryset.filter(is_active=False):
-            if EmailVerification.objects.filter(user=user).exists():
+            if approval.approve_user(request, user):
+                approved += 1
+            else:
                 skipped += 1  # hasn't verified their email yet
-                continue
-            user.is_active = True
-            user.save(update_fields=['is_active'])
-            approval.notify_approved(request, user)
-            approved += 1
         if approved:
             self.message_user(request, f'Approved {approved} account(s). Each person was emailed.', messages.SUCCESS)
         if skipped:

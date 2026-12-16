@@ -130,6 +130,62 @@
   {% endfor %}
 </div>
 
+{% if pending_approval_rows %}
+<section class="card" style="margin-bottom: 24px; border-left: 4px solid var(--accent);" aria-labelledby="pending-approvals-heading">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+    <div>
+      <p class="eyebrow">Action Required</p>
+      <h2 class="section-title" id="pending-approvals-heading">Pending Account Approvals ({{ pending_approval_rows|length }})</h2>
+    </div>
+    <span class="chip chip-warn"><i class="fa-solid fa-user-clock" aria-hidden="true"></i> Email verified · Waiting for approval</span>
+  </div>
+
+  <div class="tbl-wrap">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Applicant</th>
+          <th>Field Office</th>
+          <th>Registered</th>
+          <th>Decision</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in pending_approval_rows %}
+          {% with u=row.user %}
+          <tr>
+            <td>
+              <div style="font-weight:700; color:var(--ink);">{{ u.get_full_name|default:u.username }}</div>
+              <div style="font-size:12px; color:var(--ink-soft); font-family:var(--font-mono);">@{{ u.username }}</div>
+              <div style="font-size:12px; color:var(--ink-soft);">{{ u.email|default:"No email" }}</div>
+            </td>
+            <td>{{ row.fo_display }}</td>
+            <td style="font-size:13px; color:var(--ink-soft);">{{ u.date_joined|date:"M j, Y" }}</td>
+            <td>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <form method="POST" action="{% url 'admin_users' %}" class="no-loader" style="margin:0;">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="approve_user">
+                  <input type="hidden" name="user_id" value="{{ u.id }}">
+                  <button type="submit" class="mini-btn ok"><i class="fa-solid fa-user-check" aria-hidden="true"></i> Approve</button>
+                </form>
+                <form method="POST" action="{% url 'admin_users' %}" class="no-loader" style="margin:0;" onsubmit="return confirm('Reject and remove pending account {{ u.username }}?');">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="reject_user">
+                  <input type="hidden" name="user_id" value="{{ u.id }}">
+                  <button type="submit" class="mini-btn danger"><i class="fa-solid fa-user-xmark" aria-hidden="true"></i> Reject</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endwith %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
 <div class="admin-grid">
   <!-- LEFT: USER ACCOUNTS TABLE -->
   <section class="card" aria-labelledby="users-heading">
@@ -203,7 +259,7 @@
                 {% elif row.is_pending_otp %}
                   <span class="chip chip-warn">Pending OTP</span>
                 {% else %}
-                  <span class="chip chip-danger">Disabled</span>
+                  <span class="chip chip-warn">Awaiting Approval</span>
                 {% endif %}
               </td>
 
@@ -216,17 +272,26 @@
                       <input type="hidden" name="user_id" value="{{ u.id }}">
                       <button type="submit" class="mini-btn ok"><i class="fa-solid fa-check"></i> Verify</button>
                     </form>
+                  {% elif row.is_awaiting_approval %}
+                    <form method="POST" action="{% url 'admin_users' %}" class="no-loader" style="margin:0;">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="approve_user">
+                      <input type="hidden" name="user_id" value="{{ u.id }}">
+                      <button type="submit" class="mini-btn ok"><i class="fa-solid fa-user-check"></i> Approve</button>
+                    </form>
                   {% endif %}
 
                   {% if u.id != request.user.id %}
-                    <form method="POST" action="{% url 'admin_users' %}" class="no-loader" style="margin:0;">
-                      {% csrf_token %}
-                      <input type="hidden" name="action" value="toggle_active">
-                      <input type="hidden" name="user_id" value="{{ u.id }}">
-                      <button type="submit" class="mini-btn">
-                        {% if u.is_active %}<i class="fa-solid fa-ban"></i> Disable{% else %}<i class="fa-solid fa-user-check"></i> Enable{% endif %}
-                      </button>
-                    </form>
+                    {% if not row.is_awaiting_approval %}
+                      <form method="POST" action="{% url 'admin_users' %}" class="no-loader" style="margin:0;">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="toggle_active">
+                        <input type="hidden" name="user_id" value="{{ u.id }}">
+                        <button type="submit" class="mini-btn">
+                          {% if u.is_active %}<i class="fa-solid fa-ban"></i> Disable{% else %}<i class="fa-solid fa-user-check"></i> Enable{% endif %}
+                        </button>
+                      </form>
+                    {% endif %}
 
                     {% if not u.is_superuser %}
                       <form method="POST" action="{% url 'admin_users' %}" class="no-loader" style="margin:0;" onsubmit="return confirm('Delete account {{ u.username }}?');">

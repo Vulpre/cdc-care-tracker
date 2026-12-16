@@ -546,6 +546,10 @@ def dashboard(request):
             'total_users': User.objects.using('default').count(),
             'active_users': User.objects.using('default').filter(is_active=True).count(),
             'pending_verifications': EmailVerification.objects.using('default').count(),
+            'pending_approvals': User.objects.using('default').filter(
+                is_active=False,
+                email_verification__isnull=True,
+            ).count(),
             'office_breakdown': office_breakdown,
         }
 
@@ -1217,21 +1221,49 @@ def admin_users(request):
                     target.save(using='default')
                     messages.success(request, f"{target.username} is now a Day Care Worker.")
 
+            elif action == 'approve_user':
+                if target.is_active:
+                    messages.info(request, f"Account '{target.username}' is already active.")
+                elif EmailVerification.objects.using('default').filter(user=target).exists():
+                    messages.warning(request, f"'{target.username}' has not verified their email yet.")
+                else:
+                    approval.approve_user(request, target)
+                    messages.success(request, f"Approved '{target.username}'. They have been emailed and can now log in.")
+
+            elif action == 'reject_user':
+                if target.id == request.user.id or target.is_superuser:
+                    messages.error(request, 'Cannot reject an administrator account.')
+                elif target.is_active:
+                    messages.error(request, f"Account '{target.username}' is already active; disable or delete it instead.")
+                else:
+                    uname = target.username
+                    target.delete(using='default')
+                    messages.success(request, f"Rejected and removed pending account '{uname}'.")
+
             elif action == 'toggle_active':
                 if target.id == request.user.id:
                     messages.error(request, 'You cannot deactivate your own account.')
                 else:
+                    was_awaiting = approval.is_awaiting_approval(target)
                     target.is_active = not target.is_active
                     target.save(using='default')
                     if target.is_active:
                         EmailVerification.objects.using('default').filter(user=target).delete()
-                    state = 'activated' if target.is_active else 'deactivated'
+                        if was_awaiting:
+                            approval.notify_approved(request, target)
+                    state = (
+                        'approved and activated' if (target.is_active and was_awaiting)
+                        else ('activated' if target.is_active else 'deactivated')
+                    )
                     messages.success(request, f"Account '{target.username}' {state}.")
 
             elif action == 'verify_user':
+                was_inactive = not target.is_active
                 target.is_active = True
                 target.save(using='default')
                 EmailVerification.objects.using('default').filter(user=target).delete()
+                if was_inactive:
+                    approval.notify_approved(request, target)
                 messages.success(request, f"Account '{target.username}' verified and activated.")
 
             elif action == 'delete_user':
@@ -1285,18 +1317,24 @@ def admin_users(request):
             role_key, role_label = 'staff', 'Staff Admin'
         else:
             role_key, role_label = 'worker', 'Day Care Worker'
+        is_pending_otp = (not u.is_active) and (u.id in pending_ids)
+        is_awaiting_approval = (not u.is_active) and (u.id not in pending_ids)
         user_rows.append({
             'user': u,
             'fo_code': fo_code,
             'fo_display': fo_display,
             'role_key': role_key,
             'role_label': role_label,
-            'is_pending_otp': (not u.is_active) and (u.id in pending_ids),
+            'is_pending_otp': is_pending_otp,
+            'is_awaiting_approval': is_awaiting_approval,
             'children_count': child_counts_by_user.get(u.id, 0),
         })
 
+    pending_approval_rows = [row for row in user_rows if row['is_awaiting_approval']]
+
     return render(request, 'admin-users.html', {
         'user_rows': user_rows,
+        'pending_approval_rows': pending_approval_rows,
         'office_rows': office_rows,
         'field_office_choices': FIELD_OFFICE_CHOICES,
         'create_form': create_form,
